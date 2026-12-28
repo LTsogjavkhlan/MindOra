@@ -16,18 +16,21 @@ function sitemap() {
     name: 'mindora-sitemap',
     apply: 'build',
     generateBundle() {
-      if (!process.env.SITE_URL) {
+      // On Vercel, fall back to the project's own production address.
+      const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      const siteUrl = process.env.SITE_URL || (vercelHost && `https://${vercelHost}`);
+      if (!siteUrl) {
         this.warn('SITE_URL is not set in .env - skipping sitemap.xml and robots.txt.');
         return;
       }
       let origin;
       try {
-        origin = new URL(process.env.SITE_URL).origin;
+        origin = new URL(siteUrl).origin;
       } catch {
         origin = 'null';
       }
       if (!/^https?:/.test(origin)) {
-        this.error(`SITE_URL must be a full address like https://example.com (got "${process.env.SITE_URL}").`);
+        this.error(`SITE_URL must be a full address like https://example.com (got "${siteUrl}").`);
       }
 
       const urls = SITEMAP_PATHS.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');

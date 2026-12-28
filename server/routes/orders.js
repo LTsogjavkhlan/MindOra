@@ -1,4 +1,5 @@
 const { Router } = require('express');
+const { waitUntil } = require('@vercel/functions');
 const { mongoose } = require('../db.js');
 const asyncHandler = require('../asyncHandler.js');
 const createRateLimiter = require('../rateLimit.js');
@@ -13,6 +14,7 @@ const MAX_LINES = 30;
 const MAX_QUANTITY = 5; // per product; the cart uses the same limit (public/js/html-utils.js)
 
 const orderRateLimit = createRateLimiter({
+    name: 'order',
     windowMs: 15 * 60 * 1000,
     max: 5,
     message: 'Хэт олон захиалга илгээлээ. Түр хүлээгээд дахин оролдоно уу.',
@@ -88,10 +90,11 @@ router.post('/', orderRateLimit, asyncHandler(async (req, res) => {
     }
 
     // The order is saved; an email hiccup shouldn't turn it into an error for the customer.
-    Promise.allSettled([sendOrderNotification(order), sendOrderConfirmation(order)]).then((results) => {
+    // waitUntil keeps a Vercel function alive until they are sent; elsewhere it does nothing.
+    waitUntil(Promise.allSettled([sendOrderNotification(order), sendOrderConfirmation(order)]).then((results) => {
         results.filter((r) => r.status === 'rejected')
             .forEach((r) => console.error(`Order #${order.orderNumber} email failed:`, r.reason));
-    });
+    }));
 
     orderPlaced(res, order);
 }));

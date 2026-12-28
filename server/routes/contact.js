@@ -8,6 +8,7 @@ const { EMAIL_REGEX, PHONE_REGEX, normalizePhone, cleanText } = require('../vali
 const router = Router();
 
 const contactRateLimit = createRateLimiter({
+    name: 'contact',
     windowMs: 10 * 60 * 1000,
     max: 5,
     message: 'Хэт олон удаа илгээлээ. Түр хүлээгээд дахин оролдоно уу.',

@@ -7,6 +7,7 @@ const createRateLimiter = require('../rateLimit.js');
 const router = Router();
 
 const loginRateLimit = createRateLimiter({
+    name: 'login',
     windowMs: 15 * 60 * 1000,
     max: 10,
     message: 'Хэт олон удаа оролдлоо. 15 минутын дараа дахин оролдоно уу.',
@@ -49,7 +50,8 @@ router.post('/logout', (req, res) => {
 
 router.get('/me', (req, res) => {
     if (req.session && req.session.isAdmin) {
-        // ip: lets the owner check TRUST_PROXY after deploying (see SETUP.md).
+        // ip: lets the owner check after deploying that visitors' real addresses are seen
+        // (the rate limits depend on it).
         return res.json({ success: true, username: req.session.username, ip: req.ip });
     }
     res.status(401).json({ success: false });

@@ -1,4 +1,5 @@
 const { Router } = require('express');
+const { waitUntil } = require('@vercel/functions');
 const { mongoose } = require('../db.js');
 const asyncHandler = require('../asyncHandler.js');
 const createRateLimiter = require('../rateLimit.js');
@@ -10,6 +11,7 @@ const { EMAIL_REGEX, PHONE_REGEX, normalizePhone, cleanText } = require('../vali
 const router = Router();
 
 const enrollmentRateLimit = createRateLimiter({
+    name: 'enrollment',
     windowMs: 15 * 60 * 1000,
     max: 5,
     message: 'Хэт олон хүсэлт илгээлээ. Түр хүлээгээд дахин оролдоно уу.',
@@ -42,10 +44,11 @@ router.post('/', enrollmentRateLimit, asyncHandler(async (req, res) => {
     const enrollment = await Enrollment.create({ course: course._id, courseTitle: course.title, ...fields });
 
     // Saved already; an email hiccup shouldn't turn into an error for the student.
-    Promise.allSettled([sendEnrollmentNotification(enrollment), sendEnrollmentConfirmation(enrollment)]).then((results) => {
+    // waitUntil keeps a Vercel function alive until they are sent; elsewhere it does nothing.
+    waitUntil(Promise.allSettled([sendEnrollmentNotification(enrollment), sendEnrollmentConfirmation(enrollment)]).then((results) => {
         results.filter((r) => r.status === 'rejected')
             .forEach((r) => console.error(`Enrollment ${enrollment._id} email failed:`, r.reason));
-    });
+    }));
 
     res.status(201).json({ success: true, message: 'Бүртгэлийн хүсэлтийг хүлээн авлаа. Бид тантай удахгүй холбогдоно.' });
 }));
