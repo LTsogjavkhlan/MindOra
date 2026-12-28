@@ -127,6 +127,47 @@
         });
     }
 
+    // Vercel refuses requests over 4.5 MB, and phone photos are often bigger, so
+    // images are scaled down here first. All files in one form share the budget.
+    const UPLOAD_BUDGET = 4 * 1024 * 1024;
+
+    async function shrinkImage(file, maxBytes) {
+        if (file.size <= maxBytes && file.size <= 500 * 1024) return file;
+        if (file.type === 'image/gif') return file; // redrawing would drop the animation
+        const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
+        if (!bitmap) return file;
+        const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp'; // webp keeps transparency
+        let best = file;
+        for (const [side, quality] of [[1920, 0.85], [1600, 0.8], [1200, 0.75], [800, 0.7]]) {
+            const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(bitmap.width * scale);
+            canvas.height = Math.round(bitmap.height * scale);
+            canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+            if (blob && blob.size < best.size) best = new File([blob], file.name, { type: blob.type });
+            if (best.size <= maxBytes) break;
+        }
+        bitmap.close();
+        return best;
+    }
+
+    async function shrinkUploads(formData) {
+        const fields = new Set([...formData.entries()].filter(([, v]) => v instanceof File && v.size).map(([k]) => k));
+        const count = [...fields].reduce((n, k) => n + formData.getAll(k).length, 0);
+        let total = 0;
+        for (const field of fields) {
+            const files = formData.getAll(field);
+            formData.delete(field);
+            for (const file of files) {
+                const small = await shrinkImage(file, UPLOAD_BUDGET / count);
+                total += small.size;
+                formData.append(field, small, small.name);
+            }
+        }
+        if (total > UPLOAD_BUDGET) throw new Error('Зургийн нийт хэмжээ хэт том байна (4MB хүртэл). Жижиг эсвэл цөөн зураг сонгоно уу.');
+    }
+
     function bindAdminForm(formId, { buildUrl, buildOptions, errorElId, onSuccess, onError }) {
         const form = document.getElementById(formId);
         linkLabels(form);
@@ -137,7 +178,9 @@
             if (submitBtn) submitBtn.disabled = true;
             errorEl.textContent = '';
             try {
-                const data = await apiFetch(buildUrl(), buildOptions(form));
+                const options = buildOptions(form);
+                if (options.body instanceof FormData) await shrinkUploads(options.body);
+                const data = await apiFetch(buildUrl(), options);
                 await onSuccess(data);
             } catch (err) {
                 errorEl.textContent = err.message;

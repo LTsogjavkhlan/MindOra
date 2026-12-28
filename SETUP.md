@@ -119,17 +119,16 @@ serves both `dist/` and the `/api` routes from one origin (http://localhost:3001
 On a host, also set `NODE_ENV=production` (HTTPS-only session cookies) and, if the host puts
 a proxy in front of the app (most do), `TRUST_PROXY=1`.
 
-## 10. Deploy to Render
+## 10. Deploy to Vercel
 
-`render.yaml` describes the whole setup (build, start, region, settings).
+`vercel.json` sets everything up: Vercel serves the built pages, and `api/index.js` runs the
+Express app for every `/api/*` request. Each push to `main` deploys automatically.
 
 1. In MongoDB Atlas, **Network Access** must allow `0.0.0.0/0`.
-2. On https://dashboard.render.com choose **New > Blueprint** and pick this repository.
-3. Fill in the values it asks for from your `.env`. `ADMIN_USERNAME`/`ADMIN_PASSWORD` are not
-   needed there: the admin account is already in the database.
-4. Check `TRUST_PROXY`: log in to the admin panel, then open `/api/admin/me` on the live site.
-   The `ip` shown must match your own address (search "what is my ip"). If it doesn't, change
-   `TRUST_PROXY` in `render.yaml`.
-5. After that, every push to the connected branch deploys automatically.
-
-If you change `SITE_URL` later (e.g. a new domain), redeploy so `sitemap.xml` is rebuilt.
+2. In the Vercel project, open **Settings > Environment Variables** and add these from your
+   `.env`: `MONGODB_URI`, `SESSION_SECRET`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`,
+   `CONTACT_TO_EMAIL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+   `ADMIN_USERNAME`/`ADMIN_PASSWORD` are not needed (the account is already in the database),
+   nor are `PORT`, `TRUST_PROXY`, `NODE_ENV` or `DNS_SERVERS`.
+3. Set `SITE_URL` too if you use your own domain; otherwise the Vercel address is used.
+4. Redeploy: changed variables only apply to new deployments.

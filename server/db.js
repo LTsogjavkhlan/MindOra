@@ -13,12 +13,21 @@ if (process.env.DNS_SERVERS) {
     dns.setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()).filter(Boolean));
 }
 
-async function connectDB() {
+let connecting = null;
+
+// Safe to call on every request: connects once and shares the result. A failed
+// attempt is forgotten, so the next call tries again.
+function connectDB() {
     if (!process.env.MONGODB_URI) {
-        throw new Error('MONGODB_URI is not set in .env');
+        return Promise.reject(new Error('MONGODB_URI is not set in .env'));
     }
-    await mongoose.connect(process.env.MONGODB_URI);
-    console.log('Connected to MongoDB');
+    connecting ||= mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 })
+        .then(() => console.log('Connected to MongoDB'))
+        .catch((error) => {
+            connecting = null;
+            throw error;
+        });
+    return connecting;
 }
 
 module.exports = { connectDB, mongoose };
