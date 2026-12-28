@@ -49,7 +49,8 @@ router.post('/logout', (req, res) => {
 
 router.get('/me', (req, res) => {
     if (req.session && req.session.isAdmin) {
-        return res.json({ success: true, username: req.session.username });
+        // ip: lets the owner check TRUST_PROXY after deploying (see SETUP.md).
+        return res.json({ success: true, username: req.session.username, ip: req.ip });
     }
     res.status(401).json({ success: false });
 });

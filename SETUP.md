@@ -118,3 +118,18 @@ it, both are skipped with a warning.
 serves both `dist/` and the `/api` routes from one origin (http://localhost:3001 by default).
 On a host, also set `NODE_ENV=production` (HTTPS-only session cookies) and, if the host puts
 a proxy in front of the app (most do), `TRUST_PROXY=1`.
+
+## 10. Deploy to Render
+
+`render.yaml` describes the whole setup (build, start, region, settings).
+
+1. In MongoDB Atlas, **Network Access** must allow `0.0.0.0/0`.
+2. On https://dashboard.render.com choose **New > Blueprint** and pick this repository.
+3. Fill in the values it asks for from your `.env`. `ADMIN_USERNAME`/`ADMIN_PASSWORD` are not
+   needed there: the admin account is already in the database.
+4. Check `TRUST_PROXY`: log in to the admin panel, then open `/api/admin/me` on the live site.
+   The `ip` shown must match your own address (search "what is my ip"). If it doesn't, change
+   `TRUST_PROXY` in `render.yaml`.
+5. After that, every push to the connected branch deploys automatically.
+
+If you change `SITE_URL` later (e.g. a new domain), redeploy so `sitemap.xml` is rebuilt.

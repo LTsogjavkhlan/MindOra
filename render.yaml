@@ -1,0 +1,41 @@
+# Render Blueprint: one Node server that serves both the built site and /api.
+# See "Deploy to Render" in SETUP.md.
+services:
+  - type: web
+    name: mindora
+    runtime: node
+    # Closest region to Mongolia. Can't be changed after creation.
+    region: singapore
+    # Cheapest paid size. Don't use "free": it blocks Gmail (SMTP) and sleeps when idle.
+    plan: 0.5c-512mb
+    # --include=dev: NODE_ENV=production would otherwise skip Vite, which does the build.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render puts 3 proxies in front of the app. If this is wrong, visitors share
+      # one rate limit; SETUP.md explains how to check it.
+      - key: TRUST_PROXY
+        value: 3
+      - key: SESSION_SECRET
+        generateValue: true
+      # Render asks for these when the Blueprint is created; copy them from your .env.
+      - key: MONGODB_URI
+        sync: false
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      - key: CONTACT_TO_EMAIL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # Public address, for sitemap.xml: https://<name>.onrender.com or your own domain.
+      - key: SITE_URL
+        sync: false
