@@ -13,13 +13,15 @@ const CourseSection = require('./models/CourseSection.js');
 const Course = require('./models/Course.js');
 const Product = require('./models/Product.js');
 const AdviceCard = require('./models/AdviceCard.js');
+const Testimonial = require('./models/Testimonial.js');
+const Stat = require('./models/Stat.js');
 
 const heroSlides = [
     // home (index.html) - 4 carousel slides
-    { page: 'home', order: 0, title: 'Тавтай морил, Дижитал Инновац', body: 'Дэвшилтэт технологи, мэргэжлийн зөвлөгөөгөөр санаагаа дижитал бодит байдал болгон хувиргана', ctaLabel: 'Үйлчилгээг Үзэх', ctaLink: '#services', imageUrl: 'assets/images/cow-7200409-copy.jpg', imageAlt: 'Дижитал инновацийг илэрхийлсэн орчин үеийн ажлын орчин' },
-    { page: 'home', order: 1, title: 'Мэргэжлийн Сургалтын Хөтөлбөр', body: 'Веб хөгжүүлэлт, дата шинжлэх ухаан болон шинэ технологийн чиглэлээр туршлагатай багш нарын хичээл', ctaLabel: 'Хичээлүүдийг Үзэх', ctaLink: 'surgalt.html', imageUrl: 'assets/images/hero1.jpg', imageAlt: 'Орчин үеийн технологийн ур чадвар судалж буй сурагчидтай мэргэжлийн сургалтын хичээл' },
-    { page: 'home', order: 2, title: 'Дижитал Шилжилтийн Үйлчилгээ', body: 'Дэвшилтэт технологийн шийдэл, стратегийн зөвлөгөөгөөр бизнесийнхээ үйл ажиллагааг орчин үеийн болгоно', ctaLabel: 'Дэлгэрэнгүй Үзэх', ctaLink: 'TD.html', imageUrl: 'assets/images/hero2.jpg', imageAlt: 'Орчин үеийн бизнесийн шинжилгээ, cloud шийдлийг харуулсан дижитал шилжилтийн самбар' },
-    { page: 'home', order: 3, title: 'Мэргэжлийн Зөвлөгөө & Дэмжлэг', body: 'Мэргэжлийн хөгжлөө хурдасгах хувь хүнд тохирсон зөвлөгөө, ажил мэргэжлийн дэмжлэг', ctaLabel: 'Эхлэх', ctaLink: 'zuwluguu.html', imageUrl: 'assets/images/hero3.jpg', imageAlt: 'Ажил мэргэжлийн чиглүүлэг өгч буй мэргэжлийн зөвлөхтэй нэг-нэгийн уулзалт' },
+    { page: 'home', order: 0, title: 'Суралц. Зөвлөгөө ав. Өс.', body: 'Ур чадвараа ахиулах хичээл, хувь хүнд тохирсон зөвлөгөө, MindOra брэндийн цөөн тооны бараа.', ctaLabel: 'Юунаас эхлэхээ сонгох', ctaLink: '#services', imageUrl: 'assets/images/cow-7200409-copy.jpg', imageAlt: 'Нар жаргах үеийн тал нутагт бэлчиж буй үхэр сүрэг, морьтой малчин. Өвсөн дээр цагаан шугамаар тор зурсан.' },
+    { page: 'home', order: 1, title: 'Мэргэжлийн сургалтын хөтөлбөр', body: 'Веб хөгжүүлэлт, дизайн, дата, шинэ технологийн чиглэлээр анхан шатнаас гэрчилгээ хүртэлх хичээлүүд.', ctaLabel: 'Хичээлүүдийг үзэх', ctaLink: 'surgalt.html', imageUrl: 'assets/images/hero1.jpg', imageAlt: 'Бүрхэг үдэш нойтон гудамжаар явж буй машинууд, манан дунд сүндэрлэх өндөр байшингууд.' },
+    { page: 'home', order: 2, title: 'MindOra брэнд бараа', body: 'Цөөн тооны, анхааралтай сонгосон брэнд бараа. Төлбөрөө хүргэлтээр бэлнээр төлнө.', ctaLabel: 'Дэлгүүр үзэх', ctaLink: 'TD.html', imageUrl: 'assets/images/hero2.jpg', imageAlt: 'Үүлэрхэг нар жаргалтын үеийн дүүжин гүүр, усан дээр цухуйсан хуучин тулгуурууд.' },
+    { page: 'home', order: 3, title: 'Хувь хүнд тохирсон зөвлөгөө', body: 'Карьер, ур чадвар, дараагийн алхмаа тодорхойлоход чиглэсэн нэг-нэгийн зөвлөгөө.', ctaLabel: 'Зөвлөгөө авах', ctaLink: 'zuwluguu.html', imageUrl: 'assets/images/hero3.jpg', imageAlt: 'Сартай, одтой шөнө тайван усан дээгүүр нисэж буй өнгөлөг агаарын бөмбөлөг.' },
     // surgalt.html
     { page: 'surgalt', order: 0, title: 'Surgalt Хөтөлбөр', body: 'Таны сурах зорилгодоо хүрэхэд туслах цогц сургалтын хөтөлбөрүүдийг үзнэ үү.', ctaLabel: '', ctaLink: '', imageUrl: '', imageAlt: '' },
     // TD.html - no hero existed before; sensible new default
@@ -146,6 +148,11 @@ async function seed() {
         Course.deleteMany({}),
         Product.deleteMany({}),
         AdviceCard.deleteMany({}),
+        // No defaults: testimonials and stats must be real, so the owner adds
+        // them in the admin panel (the home page hides both until then).
+        // Contact details (SiteSettings) are deliberately left untouched.
+        Testimonial.deleteMany({}),
+        Stat.deleteMany({}),
     ]);
 
     await HeroSlide.insertMany(heroSlides);

@@ -110,7 +110,12 @@ function initContactForm() {
             form.reset();
         } catch (error) {
             console.error('Contact form submission failed:', error);
-            showStatus(error.message || 'Мессеж илгээхэд алдаа гарлаа. Дахин оролдоно уу.', 'error');
+            // fetch() rejects with a TypeError ("Failed to fetch") when offline or
+            // the server is unreachable - never show that raw English text.
+            const message = error instanceof TypeError
+                ? 'Сервертэй холбогдож чадсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу. Бичсэн мессеж тань хадгалагдсан.'
+                : error.message || 'Мессеж илгээхэд алдаа гарлаа. Дахин оролдоно уу.';
+            showStatus(message, 'error');
         } finally {
             setLoading(false);
         }

@@ -146,7 +146,7 @@ async function sendOrderConfirmation(order) {
         from: `"${FROM_NAME}" <${process.env.GMAIL_USER}>`,
         to: customer.email,
         replyTo: process.env.CONTACT_TO_EMAIL,
-        subject: `MindOra захиалга #${order.orderNumber} баталгаажлаа`,
+        subject: `MindOra захиалга #${order.orderNumber} хүлээн авлаа`,
         text: `Сайн байна уу, ${customer.name}.\n\nТаны захиалга #${order.orderNumber} хүлээн авлаа.\n\n${itemsText(order)}\n\nХүргэх хаяг: ${customer.address}\nТөлбөр: Хүргэлтээр бэлнээр төлнө.\n\nБид тантай ${customer.phone} дугаараар холбогдоно.`,
         html,
     });

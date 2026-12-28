@@ -54,7 +54,7 @@
         const href = safeUrl(slide.ctaLink);
         if (slide.ctaLabel && href) {
             const ctaWrap = document.createElement('div');
-            ctaWrap.className = 'hero-cta';
+            ctaWrap.className = 'hero-cta hero-cta--light'; // light label: the slide is a photo
             ctaWrap.innerHTML = `
                 <div class="button-wrap">
                     <a href="${escapeHtml(href)}" class="cta-btn"><span>${escapeHtml(slide.ctaLabel)}</span></a>
@@ -89,7 +89,7 @@
         const indicators = container.querySelector('.slide-indicators');
         if (indicators) {
             indicators.innerHTML = slides.map((slide, i) =>
-                `<button class="indicator${i === 0 ? ' active' : ''}" data-index="${i}" aria-label="Go to slide ${i + 1}: ${escapeHtml(slide.title)}" type="button"></button>`
+                `<button class="indicator${i === 0 ? ' active' : ''}" data-index="${i}" aria-label="${i + 1}-р слайд: ${escapeHtml(slide.title)}" type="button"></button>`
             ).join('');
         }
     }
@@ -99,7 +99,7 @@
         if (!container) return;
         container.innerHTML = categories.map((cat, i) => `
             <div class="category-card" role="article" aria-labelledby="cat${i}-title">
-                <div class="category-icon" role="img" aria-label="${escapeHtml(cat.title)} icon">
+                <div class="category-icon" role="img" aria-label="${escapeHtml(cat.title)}">
                     <img src="${escapeHtml(cat.iconUrl)}" alt="${escapeHtml(cat.iconAlt)}" loading="lazy" ${IMG_FALLBACK}>
                 </div>
                 <h3 id="cat${i}-title" class="category-title">${escapeHtml(cat.title)}</h3>
@@ -117,7 +117,7 @@
 
     function courseCardHtml(course) {
         const badgeHtml = course.badge && course.badge !== 'none'
-            ? `<div class="course-badge${course.badge === 'new' ? ' new' : ''}"${course.badge === 'popular' ? ' aria-label="Popular course"' : ''}>${course.badge === 'new' ? 'New' : 'Popular'}</div>`
+            ? `<div class="course-badge${course.badge === 'new' ? ' new' : ''}">${course.badge === 'new' ? 'Шинэ' : 'Түгээмэл'}</div>`
             : '';
         return `
             <div class="course-card" data-categories="all ${course.badge !== 'none' ? escapeHtml(course.badge) : ''}">
@@ -260,61 +260,11 @@
             </a>`).join('');
     }
 
-    // Trending Now: interleaves real items already fetched for the Featured
-    // Services showcases below (courses/products/advice cards) into one
-    // horizontal row. Only ever shows a badge when the CMS actually set one
-    // (course.badge) - never a fabricated view/interaction count.
-    function trendCardHtml(item) {
-        const media = item.imageUrl
-            ? `<div class="trend-image"><img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.imageAlt || item.title)}" loading="lazy">${item.badgeLabel ? `<span class="trend-badge${item.badge === 'new' ? ' new' : ''}">${escapeHtml(item.badgeLabel)}</span>` : ''}</div>`
-            : `<div class="trend-image"><div class="trend-icon"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="${svgPath(item.iconSvgPath)}"></path></svg></div></div>`;
-
-        return `
-            <a href="${escapeHtml(item.href)}" class="trend-card" role="listitem">
-                ${media}
-                <div class="trend-body">
-                    <span class="trend-type">${escapeHtml(item.typeLabel)}</span>
-                    <h3 class="trend-title">${escapeHtml(item.title)}</h3>
-                    ${item.meta ? `<span class="trend-meta">${escapeHtml(item.meta)}</span>` : ''}
-                    <span class="trend-arrow-row" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M17 7H7M17 7V17" /></svg>
-                    </span>
-                </div>
-            </a>`;
-    }
-
-    function renderTrending({ courses, featuredCourses, products, adviceCards }) {
-        const track = document.getElementById('trend-track');
-        if (!track) return;
-
-        const studyItems = (featuredCourses.length ? featuredCourses : courses).slice(0, 3).map((c) => ({
-            typeLabel: 'Сургалт', title: c.title, meta: c.categoryLabel,
-            imageUrl: c.imageUrl, imageAlt: c.imageAlt,
-            badge: c.badge, badgeLabel: c.badge === 'popular' ? 'Түгээмэл' : c.badge === 'new' ? 'Шинэ' : '',
-            href: 'surgalt.html',
-        }));
-        const marketItems = products.slice(0, 3).map((p) => {
-            const img = p.images && p.images[0];
-            return { typeLabel: 'Дэлгүүр', title: p.title, meta: formatPrice(p.price), imageUrl: img && img.url, imageAlt: img && img.alt, href: 'TD.html' };
-        });
-        const guidanceItems = adviceCards.slice(0, 2).map((a) => ({
-            typeLabel: 'Зөвлөгөө', title: a.title, meta: '', iconSvgPath: a.iconSvgPath, href: 'zuwluguu.html',
-        }));
-
-        // Round-robin interleave so the row alternates between pillars instead of grouping them.
-        const groups = [studyItems, marketItems, guidanceItems];
-        const items = [];
-        for (let i = 0; items.length < 8 && groups.some((g) => i < g.length); i++) {
-            groups.forEach((g) => { if (g[i]) items.push(g[i]); });
-        }
-
-        if (!items.length) return;
-        track.innerHTML = items.map(trendCardHtml).join('');
-    }
-
     async function fetchPageContent(page) {
         try {
-            const response = await fetch(`/api/content/${page}`);
+            // Give up after 8s so a hung API falls back to the static page
+            // (and the home hero's fallback slide) instead of waiting forever.
+            const response = await fetch(`/api/content/${page}`, { signal: AbortSignal.timeout(8000) });
             const json = await response.json();
             return json.success ? json : null;
         } catch (error) {
@@ -323,13 +273,118 @@
         }
     }
 
+    // ---------------- Site-wide contact details ----------------
+    // Contact cards and footer links ship empty and [hidden]; each one is
+    // filled and shown only when the owner has set that detail in the admin
+    // panel, so no placeholder address or dead link ever reaches a visitor.
+    const CONTACT_FIELDS = {
+        email: (s) => s.email && { href: `mailto:${s.email}`, text: s.email },
+        phone: (s) => s.phone && { href: `tel:${s.phone.replace(/[^\d+]/g, '')}`, text: s.phone },
+        linkedin: (s) => s.linkedinUrl && { href: s.linkedinUrl, text: s.linkedinUrl.replace(/^https:\/\/(www\.)?/i, '').replace(/\/$/, '') },
+        github: (s) => s.githubUrl && { href: s.githubUrl, text: s.githubUrl.replace(/^https:\/\/(www\.)?/i, '').replace(/\/$/, '') },
+    };
+
+    function renderContactInfo(settings) {
+        document.querySelectorAll('[data-contact]').forEach((el) => {
+            const field = CONTACT_FIELDS[el.dataset.contact];
+            const value = settings && field ? field(settings) : null;
+            const href = value && safeUrl(value.href);
+            el.hidden = !href;
+            if (!href) return;
+            el.href = href;
+            const textEl = el.querySelector('.contact-link');
+            if (textEl) textEl.textContent = value.text;
+        });
+        document.querySelectorAll('[data-contact-group]').forEach((group) => {
+            group.hidden = !group.querySelector('[data-contact]:not([hidden])');
+        });
+    }
+
+    // ---------------- Home: testimonials + stats ----------------
+    // Both sections ship [hidden] and appear only once real entries exist.
+
+    function testimonialCardHtml(t, i) {
+        const initial = escapeHtml(Array.from(t.name.trim())[0] || '?');
+        const avatar = t.imageUrl
+            ? `<img src="${escapeHtml(t.imageUrl)}" alt="${escapeHtml(t.imageAlt || t.name)}" class="client-image" loading="lazy" ${IMG_FALLBACK}>`
+            : `<span class="client-image client-initial" aria-hidden="true">${initial}</span>`;
+        return `
+            <article class="comment-card" aria-haspopup="dialog" tabindex="0" aria-labelledby="testimonial-${i}-name"${t.date ? ` data-date="${escapeHtml(t.date)}"` : ''}>
+                <div class="comment-content">
+                    <div class="comment-header">
+                        ${avatar}
+                        <div class="client-info">
+                            <h3 id="testimonial-${i}-name">${escapeHtml(t.name)}</h3>
+                            <span>${escapeHtml(t.role)}</span>
+                        </div>
+                    </div>
+                    <p>“${escapeHtml(t.quote)}”</p>
+                </div>
+            </article>`;
+    }
+
+    function renderTestimonials(testimonials) {
+        const section = document.getElementById('portfolio');
+        const track = section && section.querySelector('.infinite-scroll-container');
+        if (!track) return;
+        const items = Array.isArray(testimonials) ? testimonials.filter((t) => t.name && t.quote) : [];
+        section.hidden = !items.length;
+        if (!items.length) return;
+        track.innerHTML = items.map(testimonialCardHtml).join('');
+        // A single card doesn't scroll, so its pause control would do nothing.
+        const toggle = section.querySelector('.marquee-toggle');
+        if (toggle) toggle.hidden = items.length < 2;
+    }
+
+    function renderStats(stats) {
+        const bar = document.querySelector('.stats-bar');
+        if (!bar) return;
+        const items = Array.isArray(stats) ? stats.filter((s) => s.value && s.label) : [];
+        bar.hidden = !items.length;
+        bar.innerHTML = items.map((s) => `
+            <div class="stat-item" role="listitem">
+                <span class="stat-number">${escapeHtml(s.value)}</span>
+                <span class="stat-label">${escapeHtml(s.label)}</span>
+            </div>`).join('');
+    }
+
+    // Shown when the API is unreachable or has no slides, so the first
+    // screen is never an empty box with arrows.
+    const FALLBACK_HOME_SLIDES = [{
+        title: 'Суралц. Зөвлөгөө ав. Өс.',
+        body: 'Ур чадвараа ахиулах хичээл, хувь хүнд тохирсон зөвлөгөө, MindOra брэндийн цөөн тооны бараа.',
+        ctaLabel: 'Юунаас эхлэхээ сонгох',
+        ctaLink: '#services',
+        imageUrl: '/assets/images/cow-7200409-copy.jpg',
+        imageAlt: 'Нар жаргах үеийн тал нутагт бэлчиж буй үхэр сүрэг, морьтой малчин.',
+    }];
+
+    // A showcase whose list came back empty is hidden whole,
+    // instead of showing a heading over an empty grid.
+    function hideIfEmpty(sectionId, listId) {
+        const section = document.getElementById(sectionId);
+        const list = document.getElementById(listId);
+        if (section && list) section.hidden = !list.children.length;
+    }
+
+    function renderHome(data) {
+        const hero = data && Array.isArray(data.hero) && data.hero.length ? data.hero : FALLBACK_HOME_SLIDES;
+        renderHomeHero(hero);
+        if (data) {
+            renderTdTeaser(data.products || []);
+            renderSurgaltTeaser(data.courses || []);
+            renderZuwluguuTeaser(data.adviceCards || []);
+            renderTestimonials(data.testimonials);
+            renderStats(data.stats);
+        }
+        hideIfEmpty('showcase-td', 'td-teaser-grid');
+        hideIfEmpty('showcase-surgalt', 'surgalt-teaser-grid');
+        hideIfEmpty('showcase-zuwluguu', 'zuwluguu-teaser-grid');
+    }
+
     function render(data) {
         if (PAGE === 'home') {
-            renderHomeHero(data.hero);
-            renderTdTeaser(data.products);
-            renderSurgaltTeaser(data.courses);
-            renderZuwluguuTeaser(data.adviceCards);
-            renderTrending(data);
+            renderHome(data);
             return;
         }
 
@@ -349,7 +404,9 @@
 
     async function loadContent() {
         const data = await contentPromise;
+        renderContactInfo(data && data.settings);
         if (data) render(data);
+        else if (PAGE === 'home') renderHome(null);
         document.dispatchEvent(new CustomEvent('content:rendered', { detail: data }));
     }
 

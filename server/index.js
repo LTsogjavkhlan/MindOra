@@ -17,6 +17,10 @@ const adminProductsRouter = require('./routes/admin/products.js');
 const adminAdviceCardsRouter = require('./routes/admin/adviceCards.js');
 const adminOrdersRouter = require('./routes/admin/orders.js');
 const adminEnrollmentsRouter = require('./routes/admin/enrollments.js');
+const adminContactsRouter = require('./routes/admin/contacts.js');
+const adminTestimonialsRouter = require('./routes/admin/testimonials.js');
+const adminStatsRouter = require('./routes/admin/stats.js');
+const adminSettingsRouter = require('./routes/admin/settings.js');
 const requireAuth = require('./middleware/requireAuth.js');
 
 if (!process.env.SESSION_SECRET) {
@@ -58,6 +62,10 @@ app.use('/api/admin/products', requireAuth, adminProductsRouter);
 app.use('/api/admin/advice-cards', requireAuth, adminAdviceCardsRouter);
 app.use('/api/admin/orders', requireAuth, adminOrdersRouter);
 app.use('/api/admin/enrollments', requireAuth, adminEnrollmentsRouter);
+app.use('/api/admin/contacts', requireAuth, adminContactsRouter);
+app.use('/api/admin/testimonials', requireAuth, adminTestimonialsRouter);
+app.use('/api/admin/stats', requireAuth, adminStatsRouter);
+app.use('/api/admin/settings', requireAuth, adminSettingsRouter);
 app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'Not found.' }));
 
 // The built site (`npm run build` -> dist/). In development Vite serves the

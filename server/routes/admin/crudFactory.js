@@ -16,6 +16,8 @@ function createCrudRouter(Model, {
     uploadMiddleware,
     buildData,
     imageUrls = () => [],
+    beforeUpdate,
+    updateFilter = () => ({}),
     afterUpdate,
     beforeDelete,
     afterDelete,
@@ -43,13 +45,23 @@ function createCrudRouter(Model, {
         const before = await Model.findById(req.params.id).lean();
         if (!before) return notFound(res);
 
+        // beforeUpdate may return a { message, ... } object to refuse the save (409).
+        const conflict = beforeUpdate && beforeUpdate(before, req);
+        if (conflict) return res.status(409).json({ success: false, ...conflict });
+
         const data = buildData ? await buildData(req) : req.body;
-        const item = await Model.findByIdAndUpdate(req.params.id, data, {
+        const item = await Model.findOneAndUpdate({ _id: req.params.id, ...updateFilter(req) }, data, {
             new: true,
             runValidators: true,
             context: 'query',
         });
-        if (!item) return notFound(res);
+        if (!item) {
+            // Deleted, or changed by someone else, since `before` was read.
+            const latest = await Model.findById(req.params.id).lean();
+            const lateConflict = latest && beforeUpdate && beforeUpdate(latest, req);
+            if (lateConflict) return res.status(409).json({ success: false, ...lateConflict });
+            return notFound(res);
+        }
 
         const stillUsed = new Set(imageUrls(item));
         await deleteUploadedImages(imageUrls(before).filter((url) => !stillUsed.has(url)));

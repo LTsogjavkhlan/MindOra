@@ -128,7 +128,7 @@
         submitBtn.disabled = true;
         submitBtn.textContent = 'Илгээж байна…';
         try {
-            const response = await fetch('/api/enrollments', {
+            const response = await fetchOrExplain('/api/enrollments', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ courseId: current._id, ...values, website: form.elements.website.value }),

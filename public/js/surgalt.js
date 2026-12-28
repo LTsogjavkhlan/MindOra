@@ -220,9 +220,24 @@ function initToggleCoursesSection() {
             once: true
         });
 
+        const cardsContainer = section.querySelector('.course-cards-container');
+        let heightTimer;
+
+        // Slides the list open/closed with its CSS max-height transition. Once open,
+        // the limit is dropped: stacked on a phone, the list has no safe fixed height.
+        function slideHeight(from, to, thenUnlimited) {
+            clearTimeout(heightTimer);
+            cardsContainer.style.maxHeight = `${from}px`;
+            void cardsContainer.offsetHeight; // apply the start height before changing it
+            cardsContainer.style.maxHeight = `${to}px`;
+            if (thenUnlimited) heightTimer = setTimeout(() => { cardsContainer.style.maxHeight = 'none'; }, 850);
+        }
+
         // Add click event for toggling with simplified animations
         viewAllBtn.addEventListener('click', () => {
             const isCollapsed = section.classList.contains('collapsed');
+
+            const startHeight = cardsContainer.offsetHeight;
 
             // Toggle class
             section.classList.toggle('collapsed');
@@ -244,13 +259,6 @@ function initToggleCoursesSection() {
                     ease: "power1.out" // Smoother, less complex ease
                 }, 0);
 
-                // Reveal the cards container
-                tl.to(section.querySelector('.course-cards-container'), {
-                    maxHeight: 2000, // Slightly lower value still accommodates cards
-                    duration: 0.6,
-                    ease: "power1.out"
-                }, 0);
-
                 // Reveal the full description
                 tl.to(section.querySelector('.section-description'), {
                     maxHeight: "none",
@@ -259,6 +267,10 @@ function initToggleCoursesSection() {
 
                 // Batch animate hidden cards for better performance
                 gsap.set(hiddenCards, { display: 'block', opacity: 0, y: 30 });
+
+                // Reveal the cards container to its real height, then drop the limit:
+                // stacked on a phone, a long list is far taller than any fixed value.
+                slideHeight(startHeight, cardsContainer.scrollHeight, true);
 
                 // Delayed animation of hidden cards in smaller batches
                 setTimeout(() => {
@@ -291,11 +303,7 @@ function initToggleCoursesSection() {
                 }, 0);
 
                 // Collapse the cards container
-                tl.to(section.querySelector('.course-cards-container'), {
-                    maxHeight: 700, // Ensure enough height for 3 cards
-                    duration: 0.5,
-                    ease: "power1.out"
-                }, 0);
+                slideHeight(startHeight, 700, false); // enough for the first 3 cards on desktop
 
                 // Collapse the description
                 tl.to(section.querySelector('.section-description'), {

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "server/mailer.js"
+        ],
+        "createdAt": "2026-12-28T05:13:46.788Z",
+        "reason": "agent decided: HTML email template; email clients such as Gmail do not load web fonts, so a system font stack is required"
+      }
+    ]
+  }
+}

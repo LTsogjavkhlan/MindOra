@@ -48,23 +48,23 @@ document.addEventListener("content:rendered", () => {
     // Comment popup functionality - Define before it's used
     function showCommentPopup(card) {
         // Extract data from the card with error checking
+        // Photo is optional: cards without one carry an initial in a
+        // <span class="client-image client-initial"> instead of an <img>.
         const image = card.querySelector('.client-image');
         const nameElement = card.querySelector('.client-info h3');
         const titleElement = card.querySelector('.client-info span');
         const commentElement = card.querySelector('.comment-content p');
 
-        if (!image || !nameElement || !titleElement || !commentElement) {
-            console.error('Missing elements in card:', { image, nameElement, titleElement, commentElement });
-            return;
-        }
+        if (!nameElement || !commentElement) return;
 
         const name = nameElement.textContent;
-        const title = titleElement.textContent;
+        const title = titleElement ? titleElement.textContent : '';
         const comment = commentElement.textContent;
         // Date-only ISO strings parse as UTC midnight, so read them back in UTC.
         const date = card.dataset.date ? formatDate(card.dataset.date, { utc: true }) : '';
-        const imageSrc = image.src;
-        const imageAlt = image.alt;
+        const avatarHtml = image && image.tagName === 'IMG'
+            ? `<img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" class="comment-popup-image">`
+            : `<span class="comment-popup-image client-initial" aria-hidden="true">${escapeHtml(image ? image.textContent : '')}</span>`;
         const opener = document.activeElement;
 
         // Create popup overlay if it doesn't exist
@@ -80,10 +80,10 @@ document.addEventListener("content:rendered", () => {
             <div class="comment-popup" role="dialog" aria-modal="true" aria-labelledby="comment-popup-name">
                 <button class="comment-popup-close" type="button" aria-label="Хаах">&times;</button>
                 <div class="comment-popup-header">
-                    <img src="${escapeHtml(imageSrc)}" alt="${escapeHtml(imageAlt)}" class="comment-popup-image">
+                    ${avatarHtml}
                     <div class="comment-popup-info">
                         <h3 id="comment-popup-name">${escapeHtml(name)}</h3>
-                        <div class="title">${escapeHtml(title)}</div>
+                        ${title ? `<div class="title">${escapeHtml(title)}</div>` : ''}
                         ${date ? `<div class="date"><time datetime="${escapeHtml(card.dataset.date)}">${escapeHtml(date)}</time></div>` : ''}
                     </div>
                 </div>
@@ -172,7 +172,6 @@ document.addEventListener("content:rendered", () => {
         setupInfiniteScroll();
         initShowcaseAnimations();
         initNewSectionAnimations();
-        initTrendingCarousel();
     }
 
     // Make sure ScrollTrigger is refreshed when window is fully loaded
@@ -223,42 +222,11 @@ document.addEventListener("content:rendered", () => {
 
     // Contact section animations
     function initContactAnimations() {
-        // Handle phone card click to copy
-        const phoneCard = document.querySelector('.contact-card[data-phone]');
-        if (phoneCard) {
-            const copyIndicator = phoneCard.querySelector('.copy-indicator');
-            if (copyIndicator) {
-                const originalText = copyIndicator.textContent;
-
-                phoneCard.addEventListener('click', async () => {
-                    const phone = phoneCard.dataset.phone;
-                    try {
-                        await navigator.clipboard.writeText(phone);
-
-                        // Simple feedback without GSAP animation
-                        copyIndicator.textContent = 'Дугаар хуулагдлаа!';
-                        copyIndicator.style.opacity = '1';
-                        copyIndicator.style.transform = 'translateY(0)';
-
-                        // Reset after 2 seconds
-                        setTimeout(() => {
-                            copyIndicator.style.opacity = '0';
-                            copyIndicator.style.transform = 'translateY(10px)';
-
-                            // Reset text after fade out
-                            setTimeout(() => {
-                                copyIndicator.textContent = originalText;
-                            }, 300);
-                        }, 2000);
-                    } catch (err) {
-                        console.error('Failed to copy text: ', err);
-                    }
-                });
-            }
-        }
+        // The phone card is a plain tel: link (filled by js/content-loader.js),
+        // so it dials on phones instead of silently copying.
 
         // Fix card animations - make them immediately visible
-        const contactCards = document.querySelectorAll('.contact-card.small-card');
+        const contactCards = document.querySelectorAll('.contact-card.small-card:not([hidden])');
 
         if (contactCards.length) {
             // Make cards immediately visible instead of animating them in
@@ -329,7 +297,7 @@ document.addEventListener("content:rendered", () => {
     }
 
 
-    // About section animations - main content is handled by glass cards (initAboutAnimatedBackground)
+    // About section animations: stats reveal (title + background in initAboutAnimatedBackground)
     function initAboutSectionAnimations() {
         const aboutSection = document.querySelector('.about-section');
         if (!aboutSection) return;
@@ -380,7 +348,6 @@ document.addEventListener("content:rendered", () => {
     // IntersectionObserver + stagger-fade pattern as initShowcaseAnimations).
     function initNewSectionAnimations() {
         const groups = [
-            { container: '.trending-carousel', items: '.trend-card' },
             { container: '.how-steps', items: '.how-step' },
         ];
 
@@ -404,31 +371,12 @@ document.addEventListener("content:rendered", () => {
         });
     }
 
-    // Trending Now carousel: native scroll-snap track, JS only drives the
-    // optional prev/next arrow buttons (touch/trackpad swipe works natively).
-    function initTrendingCarousel() {
-        const track = document.getElementById('trend-track');
-        if (!track) return;
-
-        const prevBtn = document.querySelector('.trend-nav.prev');
-        const nextBtn = document.querySelector('.trend-nav.next');
-        const scrollByCard = (direction) => {
-            const card = track.querySelector('.trend-card');
-            const step = card ? card.getBoundingClientRect().width + 20 : 280;
-            track.scrollBy({ left: direction * step * 2, behavior: 'smooth' });
-        };
-
-        prevBtn?.addEventListener('click', () => scrollByCard(-1));
-        nextBtn?.addEventListener('click', () => scrollByCard(1));
-    }
-
-    // About Section animated background and glass cards
+    // About Section animated background
     function initAboutAnimatedBackground() {
         const aboutSection = document.querySelector('#about');
         if (!aboutSection) return;
 
         const interactiveBubble = aboutSection.querySelector('.interactive');
-        const glassCards = aboutSection.querySelectorAll('.glass-card');
         const sectionTitle = aboutSection.querySelector('h2');
 
         // Interactive mouse-following bubble effect
@@ -498,68 +446,6 @@ document.addEventListener("content:rendered", () => {
                 });
             }
         });
-
-        // Glass cards animation - Fix the frozen card issue
-        glassCards.forEach((card, index) => {
-            // Set initial hidden state
-            gsap.set(card, {
-                y: 60,
-                opacity: 0,
-                scale: 0.8
-            });
-
-            // Entrance animation
-            ScrollTrigger.create({
-                trigger: card,
-                start: 'top bottom-=50',
-                onEnter: () => {
-                    gsap.to(card, {
-                        y: 0,
-                        opacity: 1,
-                        scale: 1,
-                        duration: 0.8,
-                        delay: index * 0.2,
-                        ease: 'back.out(1.7)'
-                    });
-                }
-            });
-
-            // Simple hover lift (previously: tilt + icon scale/rotate + staggered
-            // highlight scale all firing at once - simplified for a calmer feel)
-            card.addEventListener('mouseenter', () => {
-                gsap.to(card, {
-                    y: -6,
-                    scale: 1.02,
-                    duration: 0.3,
-                    ease: 'power2.out'
-                });
-            });
-
-            card.addEventListener('mouseleave', () => {
-                gsap.to(card, {
-                    y: 0,
-                    scale: 1,
-                    duration: 0.3,
-                    ease: 'power2.out'
-                });
-            });
-
-            // Click animation
-            card.addEventListener('click', () => {
-                gsap.to(card, {
-                    scale: 0.95,
-                    duration: 0.1,
-                    ease: 'power2.out',
-                    onComplete: () => {
-                        gsap.to(card, {
-                            scale: 1,
-                            duration: 0.3,
-                            ease: 'back.out(1.7)'
-                        });
-                    }
-                });
-            });
-        });
     }
 
     // Section tracking for navigation highlighting
@@ -583,7 +469,7 @@ document.addEventListener("content:rendered", () => {
 
         // Only create a ScrollTrigger for sections that actually have a matching
         // nav link (about/services/contact) - the homepage has many more
-        // section ids than nav links (hero, trending, how-it-works, the three
+        // section ids than nav links (hero, how-it-works, the three
         // showcases, portfolio), and creating+tracking a ScrollTrigger for each
         // of those on every scroll/resize for no visual effect is wasted work.
         const trackedSections = Array.from(sections).filter((section) => menuButtons['#' + section.id]);
@@ -853,14 +739,15 @@ document.addEventListener("content:rendered", () => {
         if (!container) return;
 
         const cards = container.querySelectorAll('.comment-card');
-        if (cards.length < 2) return;
 
         // Clone cards for infinite scroll effect (limit to just a few for better performance).
         // Clones are purely visual: hidden from screen readers, skipped by Tab,
         // and stripped of ids so the originals' ids/aria references stay unique.
-        const maxClones = Math.min(4, cards.length);
-        for (let i = 0; i < maxClones; i++) {
-            const clone = cards[i % cards.length].cloneNode(true);
+        // Clone the full set once so the -50% loop below lines up exactly
+        // whatever number of testimonials the owner has added.
+        // A single testimonial stays still, so it needs no clone.
+        for (let i = 0; cards.length > 1 && i < cards.length; i++) {
+            const clone = cards[i].cloneNode(true);
             clone.setAttribute('aria-hidden', 'true');
             clone.setAttribute('tabindex', '-1');
             clone.removeAttribute('aria-labelledby');
@@ -921,6 +808,8 @@ document.addEventListener("content:rendered", () => {
                 showCommentPopup(card);
             });
         });
+
+        if (cards.length < 2) return; // nothing to scroll
 
         const scrollTween = gsap.to(container, {
             x: `-50%`,

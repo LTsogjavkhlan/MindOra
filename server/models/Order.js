@@ -12,6 +12,9 @@ const orderItemSchema = new mongoose.Schema({
 }, { _id: false });
 
 const orderSchema = new mongoose.Schema({
+    // Random id the browser sends with each order, so a retry after a lost
+    // connection finds the saved order instead of creating a second one.
+    requestId: { type: String },
     orderNumber: { type: Number, required: true, unique: true },
     items: {
         type: [orderItemSchema],
@@ -31,6 +34,7 @@ const orderSchema = new mongoose.Schema({
 
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ createdAt: -1 });
+orderSchema.index({ requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } });
 
 module.exports = mongoose.model('Order', orderSchema);
 module.exports.ORDER_STATUSES = ORDER_STATUSES;
