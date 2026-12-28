@@ -12,20 +12,20 @@
 }
 
 body {
-    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family: var(--font-text);
     background: #f4f4f6;
     color: #1d1d1f;
     line-height: 1.5;
 }
 
 h1 {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 1.4rem;
     font-weight: 700;
 }
 
 h2 {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 1.15rem;
     font-weight: 600;
     margin: 2rem 0 0.25rem;
@@ -90,7 +90,7 @@ h2:first-of-type {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    background: #069494;
+    background: #04706f;
     color: #fff;
     border: none;
     border-radius: 6px;
@@ -221,7 +221,7 @@ h2:first-of-type {
 }
 
 .tab-btn.active {
-    color: #069494;
+    color: #04706f;
     border-bottom-color: #069494;
 }
 
@@ -256,7 +256,7 @@ button {
 }
 
 .btn-primary {
-    background: #069494;
+    background: #04706f;
     color: #fff;
 }
 
@@ -529,12 +529,12 @@ input[type="file"] {
 }
 
 .filter-btn:hover {
-    border-color: #069494;
+    border-color: #04706f;
 }
 
 .filter-btn.active {
-    background: #069494;
-    border-color: #069494;
+    background: #04706f;
+    border-color: #04706f;
     color: #fff;
 }
 
@@ -606,6 +606,7 @@ input[type="file"] {
 .status-new { background: #fdecec; color: #c0392b; }
 .status-confirmed { background: #fff4de; color: #9a6400; }
 .status-delivered { background: #e3f5f3; color: #04706f; }
+.status-replied { background: #e3f5f3; color: #04706f; }
 .status-cancelled { background: #eee; color: #666; }
 
 .inbox-body {
@@ -654,7 +655,7 @@ input[type="file"] {
 }
 
 .inbox-details a {
-    color: #069494;
+    color: #04706f;
 }
 
 .pre-wrap {
@@ -695,4 +696,29 @@ input[type="file"] {
     padding-top: 1rem;
     border-top: 1px solid #eee;
     font-size: 1rem;
+}
+
+/* Opening a form from a list (see revealForm in public/js/admin.js) */
+.item-card.is-editing {
+    outline: 2px solid #04706f;
+    background: #e3f5f3;
+}
+
+.admin-form {
+    scroll-margin-top: 1rem;
+}
+
+.admin-form.just-opened {
+    animation: form-opened 1.4s ease-out;
+}
+
+@keyframes form-opened {
+    from { box-shadow: 0 0 0 4px #04706f; }
+    to { box-shadow: 0 0 0 4px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-form.just-opened {
+        animation: none;
+    }
 }

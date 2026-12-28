@@ -4,11 +4,14 @@
     // ---------------- Generic helpers ----------------
 
     async function apiFetch(url, options) {
-        const response = await fetch(url, { credentials: 'same-origin', ...options });
+        const response = await fetchOrExplain(url, { credentials: 'same-origin', ...options });
         let data = {};
         try { data = await response.json(); } catch (e) { /* no body */ }
+        // Session expired (or was signed out elsewhere): back to the login screen.
+        // /me and /login answer 401 as part of normal use.
+        if (response.status === 401 && !/\/(me|login)$/.test(url)) sessionExpired();
         if (!response.ok || data.success === false) {
-            throw new Error(data.message || `Request failed (${response.status})`);
+            throw Object.assign(new Error(data.message || `Request failed (${response.status})`), { data });
         }
         return data;
     }
@@ -28,14 +31,57 @@
             </div>`;
     }
 
+    const formWatchers = new Map(); // form container -> observer waiting for it to close
+
+    // Forms open below their list, often off screen. Bring the form into view, put
+    // the cursor in its first field and mark the row being edited; when the form
+    // closes (save or cancel), go back to that row.
+    function revealForm(container, row) {
+        const form = container.querySelector('form');
+        if (!form) return;
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        const list = document.getElementById(container.id.replace(/-form-container$/, '-list'));
+
+        list.querySelectorAll('.is-editing').forEach((el) => el.classList.remove('is-editing'));
+        row?.classList.add('is-editing');
+        form.classList.add('just-opened');
+        form.scrollIntoView({ behavior, block: 'start' });
+        form.querySelector('input:not([type="hidden"]), textarea, select')?.focus({ preventScroll: true });
+
+        formWatchers.get(container)?.disconnect();
+        const watcher = new MutationObserver(() => {
+            if (container.querySelector('form')) return;
+            watcher.disconnect();
+            if (!row) return;
+            row.classList.remove('is-editing');
+            row.scrollIntoView({ behavior, block: 'center' });
+            row.querySelector('[data-edit]')?.focus({ preventScroll: true });
+        });
+        watcher.observe(container, { childList: true });
+        formWatchers.set(container, watcher);
+    }
+
+    // Every "+ add" button: runs after the button's own handler has built the form.
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[id$="-add-btn"]');
+        if (btn) revealForm(document.getElementById(btn.id.replace(/-add-btn$/, '-form-container')));
+    });
+
+    const loadErrorHtml = (err) => `<p class="error-text" role="alert">Ачаалж чадсангүй: ${escapeHtml(err.message)}</p>`;
+
     // Renders a fetched list into `<div class="item-card">` rows with
     // Edit/Delete buttons, and wires those buttons up. Shared by every
     // admin section's load*() function - only the endpoint, container,
     // and per-item markup differ between them.
     async function renderList({ url, responseKey, listElId, itemHtml, emptyMessage, onEdit, onDelete }) {
-        const data = await apiFetch(url);
-        const items = data[responseKey];
         const list = document.getElementById(listElId);
+        let items;
+        try {
+            items = (await apiFetch(url))[responseKey];
+        } catch (err) {
+            list.innerHTML = loadErrorHtml(err);
+            return [];
+        }
         list.innerHTML = items.length
             ? items.map((item) => `
                 <div class="item-card">
@@ -48,7 +94,10 @@
             : `<p class="empty-state">${emptyMessage}</p>`;
 
         list.querySelectorAll('[data-edit]').forEach((btn) =>
-            btn.addEventListener('click', () => onEdit(items.find((i) => i._id === btn.dataset.edit))));
+            btn.addEventListener('click', () => {
+                onEdit(items.find((i) => i._id === btn.dataset.edit));
+                revealForm(document.getElementById(listElId.replace(/-list$/, '-form-container')), btn.closest('.item-card'));
+            }));
         list.querySelectorAll('[data-delete]').forEach((btn) =>
             btn.addEventListener('click', () => onDelete(items.find((i) => i._id === btn.dataset.delete))));
 
@@ -78,7 +127,7 @@
         });
     }
 
-    function bindAdminForm(formId, { buildUrl, buildOptions, errorElId, onSuccess }) {
+    function bindAdminForm(formId, { buildUrl, buildOptions, errorElId, onSuccess, onError }) {
         const form = document.getElementById(formId);
         linkLabels(form);
         const submitBtn = form.querySelector('button[type="submit"]');
@@ -92,6 +141,7 @@
                 await onSuccess(data);
             } catch (err) {
                 errorEl.textContent = err.message;
+                onError?.(err, form);
             } finally {
                 if (submitBtn) submitBtn.disabled = false;
             }
@@ -145,6 +195,12 @@
         loginForm.reset();
     }
 
+    function sessionExpired() {
+        if (dashboard.hidden) return; // several requests can fail at once
+        showLogin();
+        showAlert(loginError, 'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.');
+    }
+
     function showDashboard(username) {
         dashboard.hidden = false;
         document.getElementById('admin-username').textContent = username;
@@ -194,12 +250,14 @@
             document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
             if (btn.dataset.tab === 'orders') loadOrders();
             if (btn.dataset.tab === 'enrollments') loadEnrollments();
+            if (btn.dataset.tab === 'contacts') loadContacts();
         });
     });
 
     function loadAllContent() {
         loadOrders();
         loadEnrollments();
+        loadContacts();
         loadHomeHero();
         loadSimpleHero('td', 'td-hero-form-container');
         loadSimpleHero('surgalt', 'surgalt-hero-form-container');
@@ -209,6 +267,9 @@
         loadCourseSections();
         loadCourses();
         loadAdviceCards();
+        loadTestimonials();
+        loadStats();
+        loadSettings();
     }
 
     // ==================================================
@@ -304,9 +365,14 @@
     };
 
     async function loadSimpleHero(page, containerId) {
-        const { slides } = await apiFetch('/api/admin/hero?page=' + page);
-        let slide = slides[0] || null;
         const container = document.getElementById(containerId);
+        let slide;
+        try {
+            slide = (await apiFetch('/api/admin/hero?page=' + page)).slides[0] || null;
+        } catch (err) {
+            container.innerHTML = loadErrorHtml(err);
+            return;
+        }
         const removeId = page + '-hero-remove-image';
         container.innerHTML = `
             <form class="admin-form" id="${page}-hero-form">
@@ -397,7 +463,7 @@
                     ? items.map((item) => itemHtml(item, { statusBadge, actionsHtml })).join('')
                     : `<p class="empty-state">${emptyText}</p>`;
             } catch (err) {
-                list.innerHTML = `<p class="error-text" role="alert">Ачаалж чадсангүй: ${escapeHtml(err.message)}</p>`;
+                list.innerHTML = loadErrorHtml(err);
             }
         }
 
@@ -463,7 +529,11 @@
         statusLabels: { new: 'Шинэ', confirmed: 'Баталгаажсан', delivered: 'Хүргэгдсэн', cancelled: 'Цуцлагдсан' },
         actionsFor: (status) => ORDER_ACTIONS[status],
         emptyText: 'Захиалга алга байна.',
-        confirmFor: (status) => (status === 'cancelled' ? 'Захиалгыг цуцлах уу? Бүтээгдэхүүнүүд үлдэгдэлд буцаж нэмэгдэнэ.' : ''),
+        // Both are final, so ask first.
+        confirmFor: (status) => ({
+            cancelled: 'Захиалгыг цуцлах уу? Бүтээгдэхүүнүүд үлдэгдэлд буцаж нэмэгдэнэ.',
+            delivered: 'Захиалгыг хүргэгдсэн гэж тэмдэглэх үү? Энэ үйлдлийг буцаах боломжгүй.',
+        }[status] || ''),
         afterStatusChange: (status) => { if (status === 'cancelled') loadProducts(); }, // stock changed
         itemHtml: (order, { statusBadge, actionsHtml }) => {
             const c = order.customer;
@@ -528,6 +598,36 @@
     });
     const loadEnrollments = enrollmentsInbox.load;
 
+    const contactsInbox = createInbox({
+        name: 'contacts',
+        url: '/api/admin/contacts',
+        responseKey: 'contacts',
+        statusLabels: { new: 'Шинэ', replied: 'Хариулсан' },
+        actionsFor: (status) => (status === 'new'
+            ? [['replied', 'Хариулсан гэж тэмдэглэх', 'btn-primary']]
+            : [['new', 'Шинэ болгох', 'btn-secondary']]),
+        emptyText: 'Мессеж алга байна.',
+        itemHtml: (m, { statusBadge, actionsHtml }) => `
+            <details class="inbox-card">
+                <summary>
+                    <span class="inbox-key">${escapeHtml(m.subject || 'Гарчиггүй')}</span>
+                    <span class="inbox-name">${escapeHtml(m.name)}</span>
+                    ${summaryDate(m.createdAt)}
+                    ${statusBadge(m.status)}
+                </summary>
+                <div class="inbox-body">
+                    <dl class="inbox-details">
+                        <dt>Мессеж</dt><dd class="pre-wrap">${escapeHtml(m.message)}</dd>
+                        ${m.phone ? `<dt>Утас</dt><dd><a href="tel:${escapeHtml(m.phone)}">${escapeHtml(m.phone)}</a></dd>` : ''}
+                        <dt>Имэйл</dt><dd><a href="mailto:${escapeHtml(m.email)}">${escapeHtml(m.email)}</a></dd>
+                        ${m.sourcePage ? `<dt>Хуудас</dt><dd>${escapeHtml(m.sourcePage)}</dd>` : ''}
+                    </dl>
+                    ${actionsHtml(m)}
+                </div>
+            </details>`,
+    });
+    const loadContacts = contactsInbox.load;
+
     // ==================================================
     // TD Products
     // ==================================================
@@ -559,6 +659,7 @@
     function showProductForm(product) {
         const container = document.getElementById('td-products-form-container');
         const isEdit = !!product;
+        let stockBase = product?.stock ?? 0;
         const currentImages = (product?.images || []).map((img) => `<img src="${escapeHtml(img.url)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid #ddd;margin-right:6px;">`).join('');
 
         container.innerHTML = `
@@ -612,10 +713,20 @@
         bindAdminForm('product-form', {
             errorElId: 'product-error',
             buildUrl: () => (isEdit ? '/api/admin/products/' + product._id : '/api/admin/products'),
-            buildOptions: (form) => ({ method: isEdit ? 'PUT' : 'POST', body: new FormData(form) }),
+            buildOptions: (form) => {
+                const formData = new FormData(form);
+                // Lets the server tell "admin changed stock" from "stock moved meanwhile".
+                if (isEdit) formData.set('stockBase', stockBase);
+                return { method: isEdit ? 'PUT' : 'POST', body: formData };
+            },
             onSuccess: () => {
                 container.innerHTML = '';
                 loadProducts();
+            },
+            onError: (err, form) => {
+                if (err.data?.currentStock === undefined) return;
+                stockBase = err.data.currentStock;
+                form.elements.stock.value = stockBase;
             },
         });
     }
@@ -1028,6 +1139,214 @@
             onSuccess: () => {
                 container.innerHTML = '';
                 loadAdviceCards();
+            },
+        });
+    }
+
+    // ==================================================
+    // Home Testimonials
+    // ==================================================
+
+    async function loadTestimonials() {
+        await renderList({
+            url: '/api/admin/testimonials',
+            responseKey: 'testimonials',
+            listElId: 'home-testimonials-list',
+            emptyMessage: 'Одоогоор сэтгэгдэл алга. Нүүр хуудсан дээр энэ хэсэг нуугдсан байна.',
+            itemHtml: (t) => `
+                ${thumbHtml(t.imageUrl)}
+                <div class="item-info">
+                    <div class="item-title">${escapeHtml(t.name)}${t.role ? ` · ${escapeHtml(t.role)}` : ''}</div>
+                    <div class="item-subtitle">${escapeHtml(t.quote)}</div>
+                </div>`,
+            onEdit: showTestimonialForm,
+            onDelete: (t) => deleteItem('/api/admin/testimonials/' + t._id, loadTestimonials),
+        });
+    }
+
+    document.getElementById('home-testimonials-add-btn').addEventListener('click', () => showTestimonialForm(null));
+
+    function showTestimonialForm(item) {
+        const container = document.getElementById('home-testimonials-form-container');
+        const isEdit = !!item;
+        container.innerHTML = `
+            <form class="admin-form" id="testimonial-form">
+                <h3>Сэтгэгдэл ${isEdit ? 'засах' : 'нэмэх'}</h3>
+                <div class="form-row-pair">
+                    <div class="form-row">
+                        <label>Нэр</label>
+                        <input type="text" name="name" value="${escapeHtml(item?.name)}" maxlength="80" required>
+                    </div>
+                    <div class="form-row">
+                        <label>Албан тушаал / тайлбар (заавал биш)</label>
+                        <input type="text" name="role" value="${escapeHtml(item?.role)}" maxlength="80" placeholder="жишээ нь Веб хөгжүүлэгч">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label>Сэтгэгдэл</label>
+                    <textarea name="quote" maxlength="600" required>${escapeHtml(item?.quote)}</textarea>
+                </div>
+                <div class="form-row-pair">
+                    <div class="form-row">
+                        <label>Огноо (заавал биш)</label>
+                        <input type="date" name="date" value="${escapeHtml(item?.date)}">
+                    </div>
+                    <div class="form-row">
+                        <label>Дараалал (0 = эхний)</label>
+                        <input type="number" name="order" value="${item ? item.order : 0}" min="0">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label>Зураг (заавал биш, байхгүй бол нэрийн эхний үсэг харагдана)</label>
+                    ${imagePreviewHtml(item?.imageUrl, 'testimonial-remove-image')}
+                    <input type="file" name="image" accept="image/*">
+                    <input type="text" name="imageAlt" placeholder="Зургийн тайлбар (хараа бэрхшээлтэй хэрэглэгчдэд)" value="${escapeHtml(item?.imageAlt)}">
+                </div>
+                <p class="error-text" role="alert" id="testimonial-error"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Хадгалах</button>
+                    <button type="button" class="btn-secondary" id="testimonial-cancel">Цуцлах</button>
+                </div>
+            </form>`;
+
+        document.getElementById('testimonial-cancel').addEventListener('click', () => { container.innerHTML = ''; });
+
+        bindAdminForm('testimonial-form', {
+            errorElId: 'testimonial-error',
+            buildUrl: () => (isEdit ? '/api/admin/testimonials/' + item._id : '/api/admin/testimonials'),
+            buildOptions: (form) => {
+                const formData = new FormData(form);
+                if (document.getElementById('testimonial-remove-image')?.checked) formData.set('imageUrl', '');
+                return { method: isEdit ? 'PUT' : 'POST', body: formData };
+            },
+            onSuccess: () => {
+                container.innerHTML = '';
+                loadTestimonials();
+            },
+        });
+    }
+
+    // ==================================================
+    // Home Stats
+    // ==================================================
+
+    async function loadStats() {
+        await renderList({
+            url: '/api/admin/stats',
+            responseKey: 'stats',
+            listElId: 'home-stats-list',
+            emptyMessage: 'Одоогоор тоон үзүүлэлт алга. Нүүр хуудсан дээр нуугдсан байна.',
+            itemHtml: (s) => `
+                <div class="item-info">
+                    <div class="item-title">${escapeHtml(s.value)}</div>
+                    <div class="item-subtitle">${escapeHtml(s.label)}</div>
+                </div>`,
+            onEdit: showStatForm,
+            onDelete: (s) => deleteItem('/api/admin/stats/' + s._id, loadStats),
+        });
+    }
+
+    document.getElementById('home-stats-add-btn').addEventListener('click', () => showStatForm(null));
+
+    function showStatForm(stat) {
+        const container = document.getElementById('home-stats-form-container');
+        const isEdit = !!stat;
+        container.innerHTML = `
+            <form class="admin-form" id="stat-form">
+                <h3>Тоон үзүүлэлт ${isEdit ? 'засах' : 'нэмэх'}</h3>
+                <div class="form-row-pair">
+                    <div class="form-row">
+                        <label>Тоо</label>
+                        <input type="text" name="value" value="${escapeHtml(stat?.value)}" maxlength="12" placeholder="жишээ нь 50+" required>
+                    </div>
+                    <div class="form-row">
+                        <label>Тайлбар</label>
+                        <input type="text" name="label" value="${escapeHtml(stat?.label)}" maxlength="40" placeholder="жишээ нь Сурагч бэлтгэсэн" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label>Дараалал (0 = эхний)</label>
+                    <input type="number" name="order" value="${stat ? stat.order : 0}" min="0">
+                </div>
+                <p class="error-text" role="alert" id="stat-error"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Хадгалах</button>
+                    <button type="button" class="btn-secondary" id="stat-cancel">Цуцлах</button>
+                </div>
+            </form>`;
+
+        document.getElementById('stat-cancel').addEventListener('click', () => { container.innerHTML = ''; });
+
+        bindAdminForm('stat-form', {
+            errorElId: 'stat-error',
+            buildUrl: () => (isEdit ? '/api/admin/stats/' + stat._id : '/api/admin/stats'),
+            buildOptions: (form) => ({
+                method: isEdit ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.fromEntries(new FormData(form).entries())),
+            }),
+            onSuccess: () => {
+                container.innerHTML = '';
+                loadStats();
+            },
+        });
+    }
+
+    // ==================================================
+    // Site-wide contact settings (single form)
+    // ==================================================
+
+    async function loadSettings() {
+        const container = document.getElementById('settings-form-container');
+        let settings;
+        try {
+            ({ settings } = await apiFetch('/api/admin/settings'));
+        } catch (err) {
+            container.innerHTML = loadErrorHtml(err);
+            return;
+        }
+        container.innerHTML = `
+            <form class="admin-form" id="settings-form">
+                <div class="form-row-pair">
+                    <div class="form-row">
+                        <label>Имэйл</label>
+                        <input type="email" name="email" value="${escapeHtml(settings.email)}" placeholder="name@gmail.com" autocomplete="off">
+                    </div>
+                    <div class="form-row">
+                        <label>Утас</label>
+                        <input type="tel" name="phone" value="${escapeHtml(settings.phone)}" placeholder="9911 2233">
+                    </div>
+                </div>
+                <div class="form-row-pair">
+                    <div class="form-row">
+                        <label>LinkedIn холбоос</label>
+                        <input type="url" name="linkedinUrl" value="${escapeHtml(settings.linkedinUrl)}" placeholder="https://www.linkedin.com/in/...">
+                    </div>
+                    <div class="form-row">
+                        <label>GitHub холбоос</label>
+                        <input type="url" name="githubUrl" value="${escapeHtml(settings.githubUrl)}" placeholder="https://github.com/...">
+                    </div>
+                </div>
+                <p class="error-text" role="alert" id="settings-error"></p>
+                <p class="success-text" id="settings-success"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Холбоо барих мэдээллийг хадгалах</button>
+                </div>
+            </form>`;
+
+        bindAdminForm('settings-form', {
+            errorElId: 'settings-error',
+            buildUrl: () => '/api/admin/settings',
+            buildOptions: (form) => {
+                document.getElementById('settings-success').textContent = '';
+                return {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Object.fromEntries(new FormData(form).entries())),
+                };
+            },
+            onSuccess: () => {
+                document.getElementById('settings-success').textContent = 'Хадгалагдлаа. Бүх хуудсанд шууд харагдана.';
             },
         });
     }

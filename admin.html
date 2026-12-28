@@ -73,6 +73,7 @@
         <nav class="admin-tabs">
             <button class="tab-btn active" data-tab="orders" type="button">Захиалга <span class="tab-badge" id="orders-new-count" hidden></span></button>
             <button class="tab-btn" data-tab="enrollments" type="button">Бүртгэл <span class="tab-badge" id="enrollments-new-count" hidden></span></button>
+            <button class="tab-btn" data-tab="contacts" type="button">Мессеж <span class="tab-badge" id="contacts-new-count" hidden></span></button>
             <button class="tab-btn" data-tab="home" type="button">Нүүр</button>
             <button class="tab-btn" data-tab="td" type="button">TD</button>
             <button class="tab-btn" data-tab="surgalt" type="button">Surgalt</button>
@@ -112,6 +113,20 @@
                 <div class="inbox-list" aria-live="polite"></div>
             </section>
 
+            <!-- Contact form messages -->
+            <section id="tab-contacts" class="tab-panel" data-inbox="contacts">
+                <div class="inbox-header">
+                    <h2>Мессеж</h2>
+                    <button class="btn-secondary btn-small inbox-refresh" type="button">Шинэчлэх</button>
+                </div>
+                <div class="inbox-filters" role="group" aria-label="Төлөвөөр шүүх">
+                    <button class="filter-btn active" data-status="" type="button" aria-pressed="true">Бүгд</button>
+                    <button class="filter-btn" data-status="new" type="button" aria-pressed="false">Шинэ</button>
+                    <button class="filter-btn" data-status="replied" type="button" aria-pressed="false">Хариулсан</button>
+                </div>
+                <div class="inbox-list" aria-live="polite"></div>
+            </section>
+
             <!-- Home -->
             <section id="tab-home" class="tab-panel">
                 <h2>Үндсэн Слайдууд</h2>
@@ -119,6 +134,22 @@
                 <div id="home-hero-list" class="item-list"></div>
                 <button id="home-hero-add-btn" class="btn-primary">+ Слайд Нэмэх</button>
                 <div id="home-hero-form-container"></div>
+
+                <h2>Сэтгэгдэл</h2>
+                <p class="section-hint">Зөвхөн бодит хүмүүсийн, зөвшөөрөл авсан сэтгэгдэл оруулна уу. Сэтгэгдэл нэмэгдэх хүртэл нүүр хуудсан дээр энэ хэсэг харагдахгүй.</p>
+                <div id="home-testimonials-list" class="item-list"></div>
+                <button id="home-testimonials-add-btn" class="btn-primary">+ Сэтгэгдэл Нэмэх</button>
+                <div id="home-testimonials-form-container"></div>
+
+                <h2>Тоон Үзүүлэлт</h2>
+                <p class="section-hint">"Тухай" хэсгийн доорх тоонууд (жишээ нь "50+ / Сурагч бэлтгэсэн"). Зөвхөн баталгаатай тоо оруулна уу. Хоосон бол харагдахгүй.</p>
+                <div id="home-stats-list" class="item-list"></div>
+                <button id="home-stats-add-btn" class="btn-primary">+ Тоо Нэмэх</button>
+                <div id="home-stats-form-container"></div>
+
+                <h2>Холбоо Барих Мэдээлэл</h2>
+                <p class="section-hint">Бүх хуудасны "Холбоо барих" картууд болон footer-т харагдана. Хоосон үлдээсэн талбар сайтад харагдахгүй.</p>
+                <div id="settings-form-container"></div>
             </section>
 
             <!-- TD -->

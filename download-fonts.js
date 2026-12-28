@@ -2,8 +2,11 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
-// Unbounded and Manrope are variable fonts - Google Fonts serves one file per
-// family covering the whole weight range (400-800), not a separate file per weight.
+// Variable fonts: one file per script subset covering weights 400-800.
+// Manrope sets all text, so it needs cyrillic + cyrillic-ext (Өө Үү) and
+// latin-ext (₮). Unbounded has no Mongolian letters and is only used for
+// Latin/digits (wordmark, numerals), so only its latin subset is needed.
+// See css/local-fonts.css for the matching unicode-ranges.
 const fontFiles = [
     {
         url: 'https://fonts.gstatic.com/s/unbounded/v12/Yq6W-LOTXCb04q32xlpwu8Zf.woff2',
@@ -12,6 +15,18 @@ const fontFiles = [
     {
         url: 'https://fonts.gstatic.com/s/manrope/v20/xn7gYHE41ni1AdIRggexSg.woff2',
         dest: 'public/assets/fonts/manrope-variable-latin.woff2'
+    },
+    {
+        url: 'https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggmxSuXd.woff2',
+        dest: 'public/assets/fonts/manrope-variable-latin-ext.woff2'
+    },
+    {
+        url: 'https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggOxSuXd.woff2',
+        dest: 'public/assets/fonts/manrope-variable-cyrillic.woff2'
+    },
+    {
+        url: 'https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggqxSuXd.woff2',
+        dest: 'public/assets/fonts/manrope-variable-cyrillic-ext.woff2'
     },
 ];
 

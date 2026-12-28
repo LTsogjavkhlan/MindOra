@@ -17,6 +17,30 @@ Base Styles: Reset and global settings for all elements
     display: none !important;
 }
 
+/* Line icons (inline SVG, 24px grid, 1.75 stroke): sized by the parent's font-size. */
+.icon {
+    display: block;
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+}
+
+/* Browser surfaces in the brand palette. */
+::selection {
+    background: rgba(62, 208, 196, 0.35);
+    color: inherit;
+}
+
+:root {
+    accent-color: #3ED0C4;
+    caret-color: #3ED0C4;
+}
+
+/* Keeps a hyphenated name together, e.g. "MindOra-ийн" never splits after the hyphen. */
+.nowrap {
+    white-space: nowrap;
+}
+
 /* No page scrolling behind an open modal dialog (cart, course details). */
 html:has(dialog[open]) {
     overflow: hidden;
@@ -29,7 +53,7 @@ html:has(dialog[open]) {
 }
 
 body {
-    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-text);
     color: #fff;
     line-height: 1.6;
     padding-top: 60px;
@@ -206,7 +230,7 @@ Button Styles: For navigation and general buttons
     border-radius: 4px;
     transition: background-color 0.3s ease, transform 0.3s ease, background 0.3s ease;
     text-decoration: none;
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     transform: translateZ(0);
     will-change: transform, background-color;
     -webkit-backface-visibility: hidden;
@@ -234,9 +258,9 @@ Button Styles: For navigation and general buttons
     white-space: nowrap;
     transform: translateY(0);
     transition: transform 0.3s ease;
-    font-family: 'Unbounded', sans-serif;
-    font-weight: 600;
-    letter-spacing: 0.3px;
+    font-family: var(--font-text);
+    font-weight: 700;
+    letter-spacing: 0.06em;
     font-size: 13px;
 }
 
@@ -249,9 +273,9 @@ Button Styles: For navigation and general buttons
     white-space: nowrap;
     transform: translateY(0);
     transition: transform 0.3s ease;
-    font-family: 'Unbounded', sans-serif;
-    font-weight: 600;
-    letter-spacing: 0.3px;
+    font-family: var(--font-text);
+    font-weight: 700;
+    letter-spacing: 0.06em;
     font-size: 13px;
 }
 
@@ -388,6 +412,8 @@ Responsive Design: Adjustments for tablets and mobile devices
         border: none;
         cursor: pointer;
         padding: 0.5rem;
+        min-width: 44px;
+        min-height: 44px;
         color: white;
         transform: translateZ(0);
         will-change: transform;
@@ -504,8 +530,8 @@ Responsive Design: Adjustments for tablets and mobile devices
     }
 
     .slider-nav {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
     }
 
     .slider-nav svg {
@@ -521,8 +547,10 @@ Responsive Design: Adjustments for tablets and mobile devices
         left: 50%;
         transform: translateX(-50%);
         border-radius: 40px;
-        background: rgba(30, 26, 77, 0.45);
-        box-shadow: 0 8px 32px 0 rgba(58, 52, 160, 0.18);
+        /* 0.45 turned the pill grey (#8a94aa) over the light sections, leaving
+           the white labels at 3:1. 0.82 keeps the glass while staying ~10:1. */
+        background: rgba(30, 26, 77, 0.82);
+        box-shadow: 0 8px 28px rgba(14, 12, 40, 0.22);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         border: 1px solid rgba(255, 255, 255, 0.18);
@@ -658,12 +686,20 @@ its own anchors, so the exact same footer HTML works unchanged on every page.
     margin: 0 auto;
 }
 
+/* No contact details set yet: the brand/contact column is [hidden], so the
+   four link columns share the row evenly instead of sliding into its track. */
+@media (min-width: 901px) {
+    .site-footer-top:has(> .footer-col-brand[hidden]) {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
 .footer-col h3 {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 1rem;
     font-weight: 600;
     color: #fff;
-    margin-bottom: 1.1rem;
+    margin-bottom: 0.6rem;
 }
 
 .footer-col {
@@ -675,7 +711,8 @@ its own anchors, so the exact same footer HTML works unchanged on every page.
     color: rgba(255, 255, 255, 0.7);
     text-decoration: none;
     font-size: 0.9rem;
-    margin-bottom: 0.75rem;
+    /* Padding, not margin, between links: each one is a ~38px tap target. */
+    padding-block: 0.45rem;
     transition: color 0.2s ease;
     width: fit-content;
 }
@@ -715,6 +752,7 @@ its own anchors, so the exact same footer HTML works unchanged on every page.
 }
 
 .footer-contact-icon {
+    color: #3ED0C4;
     font-size: 0.95rem;
 }
 
@@ -739,7 +777,7 @@ its own anchors, so the exact same footer HTML works unchanged on every page.
 }
 
 .site-footer-word {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-numeral);
     font-weight: 500;
     font-size: 1.4rem;
     color: #fff;

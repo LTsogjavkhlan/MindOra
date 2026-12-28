@@ -41,6 +41,7 @@
 
     // ---------------- Cart model ----------------
 
+    const maxFor = (p) => Math.min(p.stock, MAX_PER_PRODUCT);
     const lineFor = (id) => cart.find((l) => l.productId === id);
     const cartCount = () => cart.reduce((n, l) => n + l.quantity, 0);
     const cartTotal = () => cart.reduce((sum, l) => sum + products.get(l.productId).price * l.quantity, 0);
@@ -49,14 +50,13 @@
     function reconcileCart() {
         cart = cart
             .filter((l) => products.has(l.productId))
-            .map((l) => ({ ...l, quantity: Math.min(l.quantity, products.get(l.productId).stock) }))
+            .map((l) => ({ ...l, quantity: Math.min(l.quantity, maxFor(products.get(l.productId))) }))
             .filter((l) => l.quantity > 0);
         saveCart();
     }
 
     function setQuantity(id, quantity) {
-        const stock = products.get(id).stock;
-        const q = Math.max(0, Math.min(quantity, stock));
+        const q = Math.max(0, Math.min(quantity, maxFor(products.get(id))));
         const line = lineFor(id);
         if (q === 0) cart = cart.filter((l) => l.productId !== id);
         else if (line) line.quantity = q;
@@ -78,11 +78,11 @@
             const p = products.get(el.dataset.productId);
             if (!p) return;
             const inCart = lineFor(p._id)?.quantity || 0;
-            const full = inCart >= p.stock;
+            const full = inCart >= maxFor(p);
             el.innerHTML = `
                 ${stockLabel(p.stock)}
                 <button type="button" class="add-to-cart" data-add="${p._id}" ${full ? 'disabled' : ''}>
-                    ${p.stock === 0 ? 'Дууссан' : full ? 'Бүгд сагсанд' : 'Сагсанд нэмэх'}
+                    ${p.stock === 0 ? 'Дууссан' : full ? (inCart < p.stock ? `Дээд тал нь ${MAX_PER_PRODUCT} ширхэг` : 'Бүгд сагсанд') : 'Сагсанд нэмэх'}
                 </button>`;
         });
     }
@@ -105,7 +105,7 @@
                     <div class="qty" role="group" aria-label="${escapeHtml(p.title)}: тоо ширхэг">
                         <button type="button" data-qty="${p._id}" data-step="-1" aria-label="Нэгээр хасах">&minus;</button>
                         <span class="qty-value" aria-live="polite">${l.quantity}</span>
-                        <button type="button" data-qty="${p._id}" data-step="1" aria-label="Нэгээр нэмэх" ${l.quantity >= p.stock ? 'disabled' : ''}>+</button>
+                        <button type="button" data-qty="${p._id}" data-step="1" aria-label="Нэгээр нэмэх" ${l.quantity >= maxFor(p) ? 'disabled' : ''}>+</button>
                     </div>
                     <button type="button" class="cart-item-remove" data-remove="${p._id}" aria-label="${escapeHtml(p.title)}-г хасах">&times;</button>
                 </li>`;
@@ -217,16 +217,54 @@
         noticeEl.hidden = false;
     }
 
-    // Server says some items ran short: take its stock numbers, fix the cart.
-    function applyShortages(shortages) {
+    // Server says stock or prices moved: take its numbers, fix the cart, and let
+    // the customer look again before ordering.
+    function applyChanges(shortages = [], priceChanges = []) {
         shortages.forEach(({ productId, available }) => {
             const p = products.get(productId);
             if (p) p.stock = available;
         });
+        priceChanges.forEach(({ productId, price }) => {
+            const p = products.get(productId);
+            if (!p) return;
+            p.price = price;
+            const priceEl = document.querySelector(`.product-buy[data-product-id="${productId}"]`)?.closest('.product-card')?.querySelector('.product-price');
+            if (priceEl) priceEl.textContent = formatPrice(price);
+        });
         reconcileCart();
         render();
         const names = shortages.map((s) => (s.available > 0 ? `${s.title} (үлдсэн ${s.available})` : `${s.title} (дууссан)`));
-        showNotice(`Үлдэгдэл өөрчлөгдсөн тул сагсыг шинэчиллээ: ${names.join(', ')}. Шалгаад дахин захиална уу.`);
+        const prices = priceChanges.map((c) => `${c.title} (${formatPrice(c.price)})`);
+        showNotice([
+            names.length && `Үлдэгдэл өөрчлөгдсөн: ${names.join(', ')}.`,
+            prices.length && `Үнэ өөрчлөгдсөн: ${prices.join(', ')}.`,
+            'Сагсыг шинэчиллээ. Шалгаад дахин захиална уу.',
+        ].filter(Boolean).join(' '));
+    }
+
+    // One id per distinct order (same items + details), kept across a reload of
+    // this tab, so retrying after a lost connection can't order twice. Only a hash
+    // of the details is stored, and it expires so a later repeat order is new.
+    const REQUEST_KEY = 'mindora-order-request';
+    const REQUEST_TTL = 30 * 60 * 1000;
+    let lastRequest = null;
+
+    function requestIdFor(details) {
+        const text = JSON.stringify(details);
+        let hash = 5381;
+        for (let i = 0; i < text.length; i++) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+        try { lastRequest = JSON.parse(sessionStorage.getItem(REQUEST_KEY)) || lastRequest; } catch { /* use the in-memory one */ }
+        if (!lastRequest || lastRequest.hash !== hash || Date.now() - lastRequest.at > REQUEST_TTL) {
+            const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+            lastRequest = { hash, id, at: Date.now() };
+            try { sessionStorage.setItem(REQUEST_KEY, JSON.stringify(lastRequest)); } catch { /* in-memory only */ }
+        }
+        return lastRequest.id;
+    }
+
+    function clearRequestId() {
+        lastRequest = null;
+        try { sessionStorage.removeItem(REQUEST_KEY); } catch { /* nothing stored */ }
     }
 
     form.addEventListener('submit', async (e) => {
@@ -241,20 +279,23 @@
         submitBtn.disabled = true;
         submitBtn.textContent = 'Илгээж байна…';
         try {
-            const response = await fetch('/api/orders', {
+            const response = await fetchOrExplain('/api/orders', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    items: cart,
+                    requestId: requestIdFor([cart, values]),
+                    // The price shown here; the server refuses if it has changed.
+                    items: cart.map((l) => ({ ...l, unitPrice: products.get(l.productId).price })),
                     customer: values,
                     website: form.elements.website.value,
                 }),
             });
             const data = await response.json().catch(() => ({}));
 
-            if (response.status === 409 && data.shortages) return applyShortages(data.shortages);
+            if (response.status === 409 && data.shortages) return applyChanges(data.shortages, data.priceChanges);
             if (!response.ok || !data.success) throw new Error(data.message || 'Захиалга илгээхэд алдаа гарлаа. Дахин оролдоно уу.');
 
+            clearRequestId();
             // Reserve the stock locally too, so the cards show the new numbers.
             cart.forEach((l) => { products.get(l.productId).stock -= l.quantity; });
             cart = [];

@@ -14,6 +14,15 @@ window.escapeHtml = function escapeHtml(value) {
 window.isValidPhone = (value) => /^\d{8}$/.test(String(value).replace(/[\s\-()]/g, ''));
 window.isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());
 
+// fetch() rejects with raw English text ("Failed to fetch") when offline or the
+// server is unreachable; visitors get this message instead.
+window.fetchOrExplain = (url, options) => fetch(url, options).catch(() => {
+    throw new Error('Сервертэй холбогдож чадсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу.');
+});
+
+// Most units of one product per order (enforced by server/routes/orders.js).
+window.MAX_PER_PRODUCT = 5;
+
 // Course level/format values (server/models/Course.js) -> labels.
 window.COURSE_LEVELS = { beginner: 'Анхан', intermediate: 'Дунд', advanced: 'Ахисан' };
 window.COURSE_FORMATS = { online: 'Онлайн', classroom: 'Танхим', hybrid: 'Хосолсон' };

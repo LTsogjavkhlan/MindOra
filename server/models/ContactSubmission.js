@@ -1,5 +1,7 @@
 const { mongoose } = require('../db.js');
 
+const CONTACT_STATUSES = ['new', 'replied'];
+
 const contactSubmissionSchema = new mongoose.Schema({
     name: { type: String, required: true },
     phone: { type: String, default: '' },
@@ -7,7 +9,12 @@ const contactSubmissionSchema = new mongoose.Schema({
     subject: { type: String, default: '' },
     message: { type: String, required: true },
     sourcePage: { type: String, default: '' },
+    // Messages saved before this field existed have no status; they count as 'new'.
+    status: { type: String, enum: CONTACT_STATUSES, default: 'new' },
     createdAt: { type: Date, default: Date.now },
 });
 
+contactSubmissionSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model('ContactSubmission', contactSubmissionSchema);
+module.exports.CONTACT_STATUSES = CONTACT_STATUSES;

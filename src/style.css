@@ -41,7 +41,7 @@
 }
 
 body {
-    font-family: 'Manrope', sans-serif;
+    font-family: var(--font-text);
     color: #fff;
     background:
         radial-gradient(circle at 20% 80%, rgba(58, 52, 160, 0.3) 0%, transparent 50%),
@@ -94,11 +94,24 @@ body::before {
     }
 }
 
+/* Type roles (all Manrope - see css/local-fonts.css):
+   display/section headings 800, titles 700, body 400, labels 700 caps.
+   Headings balance their lines; prose avoids one-word last lines. */
 h1,
 h2,
 h3 {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-weight: 700;
+    text-wrap: balance;
+}
+
+h1,
+h2 {
+    font-weight: 800;
+}
+
+p {
+    text-wrap: pretty;
 }
 
 /* Form error messages and status */
@@ -304,16 +317,14 @@ Hero Section & Slider: Fullscreen hero with image/content slider.
 
 .slide-content :is(h1, h2) {
     font-size: clamp(2.5rem, 6vw, 4.5rem);
-    font-weight: 700;
+    font-weight: 800;
     margin-bottom: 1.5rem;
     transform: translateY(30px);
     opacity: 0;
     transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.3s, opacity 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.3s;
-    background: linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    text-shadow: 0 0 30px rgba(255, 255, 255, 0.3);
+    color: #fff;
+    /* The photo has no tint over it, so the shadow alone keeps the text readable. */
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6), 0 2px 18px rgba(0, 0, 0, 0.55);
     letter-spacing: -0.02em;
     line-height: 1.1;
 }
@@ -325,15 +336,16 @@ Hero Section & Slider: Fullscreen hero with image/content slider.
 
 .slide-content p {
     font-size: clamp(1.1rem, 2.5vw, 1.4rem);
-    font-weight: 400;
+    font-weight: 600;
     margin-bottom: 3rem;
     transform: translateY(30px);
     opacity: 0;
     transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.5s, opacity 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.5s;
-    color: rgba(255, 255, 255, 0.85);
+    color: #fff;
     max-width: 600px;
     line-height: 1.6;
     letter-spacing: 0.01em;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.8), 0 1px 4px rgba(0, 0, 0, 0.8), 0 1px 14px rgba(0, 0, 0, 0.7);
 }
 
 .slide.active .slide-content p {
@@ -360,13 +372,9 @@ Section: Full Screen - Used for hero and other main sections.
 
 section h2 {
     font-size: clamp(2.5rem, 5vw, 3.5rem);
-    font-weight: 700;
+    font-weight: 800;
     margin-bottom: 3rem;
-    background: linear-gradient(135deg, #ffffff 0%, #3ED0C4 50%, #069494 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    text-shadow: 0 0 30px rgba(62, 208, 196, 0.3);
+    color: #fff;
     letter-spacing: -0.02em;
     line-height: 1.2;
     position: relative;
@@ -504,6 +512,7 @@ Slide Indicators: Dots for slider navigation.
 }
 
 .indicator {
+    position: relative;
     width: 12px;
     height: 12px;
     border-radius: 50%;
@@ -512,6 +521,15 @@ Slide Indicators: Dots for slider navigation.
     cursor: pointer;
     padding: 0;
     transition: background 0.3s ease, transform 0.3s ease;
+}
+
+/* Invisible 32px hit area around the 12px dot (dots sit 22px apart, so
+   neighbouring areas only just meet). */
+.indicator::after {
+    content: '';
+    position: absolute;
+    inset: -11px;
+    border-radius: 50%;
 }
 
 .indicator.active {
@@ -557,50 +575,12 @@ Slide Indicators: Dots for slider navigation.
     display: block;
 }
 
-/*
-Section Eyebrow: small numbered label used to introduce every new homepage
-section, modeled on the MindOra brand book's eyebrow device. Default variant is
-for light (Cloud) backgrounds; -dark is for the indigo sections (Community,
-About, Final CTA); -sm is a compact variant used above showcase sub-headings.
-*/
+/* Section intro: heading + one-line subtitle, centred above a section's content. */
 .section-intro {
     max-width: 720px;
     margin: 0 auto 3rem;
     text-align: center;
     padding: 0 1rem;
-}
-
-.section-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 700;
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: #069494;
-    margin-bottom: 1rem;
-}
-
-.eyebrow-num {
-    font-family: 'Unbounded', sans-serif;
-    font-weight: 700;
-    color: #069494;
-    font-size: 0.8rem;
-}
-
-.section-eyebrow-dark {
-    color: #3ED0C4;
-}
-
-.section-eyebrow-dark .eyebrow-num {
-    color: #3ED0C4;
-}
-
-.section-eyebrow-sm {
-    font-size: 0.7rem;
-    letter-spacing: 0.16em;
-    margin-bottom: 0.5rem;
 }
 
 .services-subtitle {
@@ -616,10 +596,9 @@ About, Final CTA); -sm is a compact variant used above showcase sub-headings.
 }
 
 /*
-What Are You Looking For: large navigation cards into the site's three pillars
-(plus a general "Explore" tile). Sits on a light Cloud background so the
-"discover" run of sections (this + Trending + How It Works + Featured) reads
-as one continuous light band before the dark Community/About/CTA close.
+The three doors: large navigation cards into the site's three pillars. Sits on
+the light Cloud background so the "discover" run (this + How It Works + the
+showcases) reads as one light band before the dark testimonials/About/contact.
 */
 .explore-section {
     background: #F6F5F1;
@@ -628,14 +607,7 @@ as one continuous light band before the dark Community/About/CTA close.
     z-index: 2;
 }
 
-.explore-section .section-eyebrow,
-.trending-section .section-eyebrow,
-.how-section .section-eyebrow {
-    justify-content: center;
-}
-
 .explore-section h2,
-.trending-section h2,
 .how-section h2 {
     color: #1E1A4D;
     background: none;
@@ -646,7 +618,6 @@ as one continuous light band before the dark Community/About/CTA close.
 }
 
 .explore-section h2::after,
-.trending-section h2::after,
 .how-section h2::after {
     display: none;
 }
@@ -666,7 +637,7 @@ as one continuous light band before the dark Community/About/CTA close.
     border-radius: 22px;
     overflow: hidden;
     text-decoration: none;
-    box-shadow: 0 10px 30px rgba(30, 26, 77, 0.1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.11);
     transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
         box-shadow 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     isolation: isolate;
@@ -693,15 +664,6 @@ as one continuous light band before the dark Community/About/CTA close.
     transition: background 0.4s ease;
 }
 
-.explore-image-pattern {
-    background: linear-gradient(160deg, #1E1A4D 0%, #3A34A0 100%);
-}
-
-.explore-image-pattern svg {
-    display: block;
-    opacity: 0.5;
-}
-
 .explore-content {
     position: relative;
     z-index: 1;
@@ -717,6 +679,7 @@ as one continuous light band before the dark Community/About/CTA close.
 .explore-icon {
     font-size: 2rem;
     margin-bottom: 0.75rem;
+    color: #3ED0C4;
 }
 
 .explore-content h3 {
@@ -748,7 +711,7 @@ as one continuous light band before the dark Community/About/CTA close.
 
 .explore-card:hover {
     transform: translateY(-8px);
-    box-shadow: 0 22px 45px rgba(30, 26, 77, 0.22);
+    box-shadow: 0 22px 45px rgba(0, 0, 0, 0.24);
 }
 
 .explore-card:hover .explore-image img {
@@ -786,200 +749,6 @@ as one continuous light band before the dark Community/About/CTA close.
 
     .explore-card:active {
         transform: scale(0.98);
-    }
-}
-
-/*
-Trending Now: horizontal, native-scroll-snap carousel of real CMS items (courses,
-products, advice cards) — no fabricated stats. Populated by
-js/content-loader.js#renderTrending. Stays on the same Cloud background as the
-section above/below for one continuous light band.
-*/
-.trending-section {
-    background: #F6F5F1;
-    padding: 1rem 2rem 6rem;
-    position: relative;
-    z-index: 2;
-}
-
-.trending-carousel {
-    max-width: 1150px;
-    margin: 0 auto;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.trend-track {
-    display: flex;
-    gap: 1.25rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
-    padding: 0.5rem 0.25rem 1.25rem;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    scrollbar-color: #069494 transparent;
-}
-
-.trend-track::-webkit-scrollbar {
-    height: 6px;
-}
-
-.trend-track::-webkit-scrollbar-thumb {
-    background: rgba(6, 148, 148, 0.35);
-    border-radius: 999vw;
-}
-
-.trend-card {
-    flex: 0 0 260px;
-    scroll-snap-align: start;
-    background: #fff;
-    border: 1px solid #E4E3EC;
-    border-radius: 18px;
-    overflow: hidden;
-    text-decoration: none;
-    color: #1E1A4D;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 10px 25px rgba(30, 26, 77, 0.06);
-    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-}
-
-.trend-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 18px 35px rgba(30, 26, 77, 0.14);
-    border-color: #069494;
-}
-
-.trend-image {
-    position: relative;
-    width: 100%;
-    height: 140px;
-    overflow: hidden;
-    background: linear-gradient(135deg, #1E1A4D, #3A34A0);
-}
-
-.trend-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.trend-icon {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #3ED0C4;
-}
-
-.trend-icon svg {
-    width: 42px;
-    height: 42px;
-    fill: currentColor;
-}
-
-.trend-badge {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    background: #069494;
-    color: #fff;
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 0.2rem 0.65rem;
-    border-radius: 999vw;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-.trend-badge.new {
-    background: #3A34A0;
-}
-
-.trend-body {
-    padding: 1.1rem 1.15rem 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    flex: 1;
-}
-
-.trend-type {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #069494;
-}
-
-.trend-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #1E1A4D;
-    line-height: 1.35;
-}
-
-.trend-meta {
-    font-size: 0.85rem;
-    color: #6b6e78;
-    margin-top: auto;
-}
-
-.trend-arrow-row {
-    display: flex;
-    justify-content: flex-end;
-    color: #069494;
-    transition: transform 0.25s ease;
-}
-
-.trend-card:hover .trend-arrow-row {
-    transform: translateX(4px);
-}
-
-.trend-nav {
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: #fff;
-    border: 1px solid #E4E3EC;
-    color: #1E1A4D;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 6px 16px rgba(30, 26, 77, 0.1);
-    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
-}
-
-.trend-nav svg {
-    width: 20px;
-    height: 20px;
-    fill: currentColor;
-    stroke: currentColor;
-}
-
-.trend-nav:hover {
-    background: #069494;
-    color: #fff;
-    border-color: #069494;
-}
-
-@media (max-width: 600px) {
-    .trending-section {
-        padding: 0.5rem 1.25rem 4rem;
-    }
-
-    .trend-card {
-        flex: 0 0 210px;
-    }
-
-    .trend-nav {
-        display: none;
     }
 }
 
@@ -1029,9 +798,9 @@ reveal used elsewhere) with a connecting line between the numbered steps.
     height: 56px;
     border-radius: 50%;
     background: #fff;
-    border: 2px solid #069494;
-    color: #069494;
-    font-family: 'Unbounded', sans-serif;
+    border: 2px solid #047878;
+    color: #047878;
+    font-family: var(--font-numeral);
     font-weight: 700;
     font-size: 0.95rem;
     display: flex;
@@ -1039,11 +808,12 @@ reveal used elsewhere) with a connecting line between the numbered steps.
     justify-content: center;
     position: relative;
     z-index: 1;
-    box-shadow: 0 8px 20px rgba(30, 26, 77, 0.1);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.11);
 }
 
 .how-step-icon {
-    font-size: 1.8rem;
+    font-size: 1.6rem;
+    color: #047878;
 }
 
 .how-step h3 {
@@ -1080,109 +850,112 @@ reveal used elsewhere) with a connecting line between the numbered steps.
         background: linear-gradient(180deg, rgba(6, 148, 148, 0.15), rgba(6, 148, 148, 0.5), rgba(6, 148, 148, 0.15));
     }
 
+    /* Number on the left, title and text stacked beside it - the text gets
+       the full remaining width instead of a ~110px column. */
     .how-step {
-        flex-direction: row;
+        display: grid;
+        grid-template-columns: 56px 1fr;
+        column-gap: 1.1rem;
+        row-gap: 0.25rem;
+        align-items: start;
         text-align: left;
-        gap: 1.1rem;
     }
 
     .how-step-num {
-        flex-shrink: 0;
+        grid-row: 1 / span 2;
         width: 56px;
         height: 56px;
     }
 
+    .how-step-icon {
+        display: none;
+    }
+
+    .how-step h3 {
+        grid-column: 2;
+        padding-top: 0.85rem;
+    }
+
     .how-step p {
+        grid-column: 2;
         max-width: none;
     }
 }
 
 /*
-Final CTA: reuses the .hero-cta .cta-btn component as-is (see ~line 2384) so no
-new button styles are needed here — only the section wrapper.
-*/
-.final-cta {
-    background: #1E1A4D;
-    color: #fff;
-    padding: 5rem 2rem;
-    text-align: center;
-    position: relative;
-    z-index: 2;
-}
-
-.final-cta h2 {
-    background: linear-gradient(135deg, #ffffff 0%, #3ED0C4 50%, #069494 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    margin-bottom: 0.75rem;
-    font-size: clamp(2rem, 4vw, 2.75rem);
-}
-
-.final-cta .services-subtitle-dark {
-    max-width: 560px;
-    margin: 0 auto 1rem;
-}
-
-.final-cta .hero-cta {
-    display: inline-block;
-    margin-top: 1rem;
-}
-
-/*
-Showcase Sections: TD/Surgalt/Zuwluguu "taste" previews on the homepage,
-linking out to each sub-page. Cards are populated by js/content-loader.js.
-All three sections stay on the Cloud (#F6F5F1) background, continuing the
-light band started by the "What are you looking for?"/Trending/How It Works
-sections above. Each section's content sits inside one big white
-.showcase-card (soft shadow) so it reads as a distinct panel.
+Showcase Sections: Сургалт/Зөвлөгөө/Дэлгүүр previews on the homepage, linking
+out to each sub-page. Cards are populated by js/content-loader.js. They sit on
+the Cloud (#F6F5F1) background, continuing the light band started by the three
+doors and How It Works. The three read as one group: generous space before the
+first and after the last, tighter steps between them, and a hairline rule (not
+a boxed panel) separating one pillar from the next.
 */
 .showcase-section {
-    padding: 5rem 2rem;
+    padding: 3.5rem 2rem;
     position: relative;
     z-index: 3;
-}
-
-#showcase-td {
     background: #F6F5F1;
 }
 
-#showcase-surgalt,
-#showcase-zuwluguu {
-    background: #F6F5F1;
+.how-section + .showcase-section {
+    padding-top: 2rem;
 }
 
-.showcase-card {
+.showcase-section:not(:has(~ .showcase-section:not([hidden]))) {
+    padding-bottom: 6rem;
+}
+
+.showcase-section + .showcase-section .showcase-inner {
+    border-top: 1px solid #E4E3EC;
+    padding-top: 3.5rem;
+}
+
+.showcase-inner {
     max-width: 1150px;
     margin: 0 auto;
-    background: #fff;
-    border-radius: 28px;
-    padding: 3rem 2.5rem;
-    box-shadow: 0 15px 45px rgba(30, 26, 77, 0.08);
 }
 
+/* Header row: title + one-line description on the left, "see all" on the right. */
 .showcase-header {
-    max-width: 700px;
-    margin: 0 auto 3rem;
-    text-align: center;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.75rem;
+}
+
+.showcase-heading {
+    min-width: 0;
 }
 
 .showcase-header h2 {
-    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
     color: #1E1A4D;
-    margin-bottom: 0.5rem;
+    /* Plain list heading: drop the global section-h2 gradient, glow and centred rule. */
+    background: none;
+    -webkit-text-fill-color: initial;
+    text-shadow: none;
+    text-align: left;
+    margin: 0 0 0.35rem;
+}
+
+.showcase-header h2::after {
+    display: none;
 }
 
 .showcase-subtitle {
     color: #33363F;
-    margin-bottom: 1.25rem;
+    margin: 0;
 }
 
 .showcase-link {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    color: #069494;
+    min-height: 44px;
+    flex-shrink: 0;
+    color: #047878;
     font-weight: 600;
     text-decoration: none;
     transition: gap 0.2s ease;
@@ -1201,7 +974,7 @@ sections above. Each section's content sits inside one big white
 .teaser-card {
     display: flex;
     flex-direction: column;
-    background: #F6F5F1;
+    background: #fff;
     border: 1px solid #E4E3EC;
     border-radius: 16px;
     overflow: hidden;
@@ -1239,10 +1012,15 @@ sections above. Each section's content sits inside one big white
     font-weight: 600;
     margin: 0;
     color: #1E1A4D;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 .teaser-price {
-    color: #069494;
+    color: #047878;
     font-weight: 600;
     margin: 0;
 }
@@ -1280,22 +1058,53 @@ sections above. Each section's content sits inside one big white
 
 @media (max-width: 600px) {
     .showcase-section {
-        padding: 3rem 1.25rem;
+        padding: 2.5rem 1.25rem;
     }
 
-    .showcase-card {
-        padding: 2rem 1.25rem;
-        border-radius: 20px;
+    .showcase-section + .showcase-section .showcase-inner {
+        padding-top: 2.5rem;
+    }
+
+    .showcase-section:not(:has(~ .showcase-section:not([hidden]))) {
+        padding-bottom: 4rem;
+    }
+
+    .showcase-header {
+        margin-bottom: 1.25rem;
+    }
+
+    /* One swipeable row per pillar instead of three full-width cards stacked
+       (~900px each): the next card peeks in at the edge to show there is more. */
+    .showcase-grid {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 78%;
+        gap: 1rem;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: 1.25rem;
+        margin-inline: -1.25rem;
+        padding: 0 1.25rem 0.5rem;
+        scrollbar-width: none;
+    }
+
+    .showcase-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    .showcase-grid > * {
+        scroll-snap-align: start;
     }
 }
 
 /*
-About Section: layout with the interactive gradient background, glass cards, and a stats bar
+About Section: layout with the interactive gradient background, intro copy and an optional stats bar
 */
 .about-section {
     position: relative;
     overflow: hidden;
-    min-height: 100vh;
+    /* Sized by its content (intro + optional stats), not forced to a full screen. */
     z-index: 1;
 }
 
@@ -1438,14 +1247,14 @@ About Section: layout with the interactive gradient background, glass cards, and
     z-index: 10;
     width: 100%;
     max-width: 1200px;
-    padding: 5rem 2rem 2rem 2rem;
+    padding: 7rem 2rem 7rem 2rem;
     text-align: center;
     margin: 0 auto;
 }
 
 .about-section .about-section-2-content h2 {
     font-size: clamp(2.5rem, 5vw, 3.5rem);
-    font-weight: 700;
+    font-weight: 800;
     margin-bottom: 3rem;
     color: white;
     opacity: 0.9;
@@ -1453,118 +1262,11 @@ About Section: layout with the interactive gradient background, glass cards, and
     text-shadow: 1px 1px rgba(0, 0, 0, 0.2);
 }
 
-/* Glass Cards Container for about section */
-.about-section .about-cards-container {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-    gap: 2rem;
-    margin-bottom: 3rem;
-}
-
-/* Frosted Glass Cards for about section */
-.about-section .glass-card {
-    background: rgba(255, 255, 255, 0.1);
-    /* backdrop-filter blur is one of the more GPU-expensive CSS properties -
-       trimmed from 20px, which reads almost identically but composites
-       cheaper on low-end devices. */
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-radius: 24px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    padding: 2rem;
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), border-color 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    cursor: pointer;
-    box-shadow:
-        0 15px 35px rgba(0, 0, 0, 0.3),
-        0 5px 15px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-.about-section .glass-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 50%, rgba(255, 255, 255, 0.05) 100%);
-    opacity: 0;
-    transition: opacity 0.4s ease;
-    pointer-events: none;
-}
-
-.about-section .glass-card:hover {
-    transform: translateY(-10px) scale(1.02);
-    box-shadow:
-        0 25px 60px rgba(0, 0, 0, 0.4),
-        0 10px 30px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2),
-        0 0 0 1px rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.3);
-}
-
-.about-section .glass-card:hover::before {
-    opacity: 1;
-}
-
-.about-section .glass-card-inner {
-    text-align: left;
-    color: white;
-}
-
-.about-section .card-icon {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-    display: block;
-}
-
-.about-section .glass-card h3 {
-    font-size: 1.5rem;
-    font-weight: 600;
-    margin-bottom: 1rem;
-    color: white;
-}
-
-.about-section .glass-card p {
-    font-size: 1rem;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.9);
-    margin-bottom: 1.5rem;
-}
-
-.about-section .card-highlights {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.about-section .highlight {
-    background: rgba(255, 255, 255, 0.15);
-    color: rgba(255, 255, 255, 0.9);
-    padding: 0.25rem 0.75rem;
-    border-radius: 12px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-}
-
 /* Responsive Design for About Section */
 @media (max-width: 768px) {
-    .about-section .about-cards-container {
-        grid-template-columns: 1fr;
-        gap: 1.5rem;
-    }
-
-    .about-section .glass-card {
-        padding: 1.5rem;
-    }
 
     .about-section .about-section-2-content {
-        padding: 3rem 1rem 2rem 1rem;
+        padding: 4.5rem 1rem 4.5rem 1rem;
     }
 
     .about-section .about-section-2-content h2 {
@@ -1573,24 +1275,9 @@ About Section: layout with the interactive gradient background, glass cards, and
 }
 
 @media (max-width: 480px) {
-    .about-section .about-cards-container {
-        grid-template-columns: 1fr;
-    }
-
-    .about-section .glass-card {
-        padding: 1rem;
-    }
 
     .about-section .card-icon {
         font-size: 2.5rem;
-    }
-
-    .about-section .glass-card h3 {
-        font-size: 1.3rem;
-    }
-
-    .about-section .glass-card p {
-        font-size: 0.9rem;
     }
 }
 
@@ -1616,9 +1303,13 @@ About Section: layout with the interactive gradient background, glass cards, and
 }
 
 /* About: intro line + stats bar */
+.about-intro:last-of-type {
+    margin-bottom: 0;
+}
+
 .about-intro {
     max-width: 700px;
-    margin: 0 auto 3rem;
+    margin: 0 auto 1.25rem;
     text-align: center;
     font-size: clamp(1rem, 2vw, 1.15rem);
     line-height: 1.6;
@@ -1629,7 +1320,9 @@ About Section: layout with the interactive gradient background, glass cards, and
 
 .stats-bar {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    /* Owner sets how many stats exist (1-n): fixed-width tracks, centred. */
+    grid-template-columns: repeat(auto-fit, minmax(180px, 232px));
+    justify-content: center;
     gap: 1.5rem;
     max-width: 1000px;
     margin: 3rem auto 0;
@@ -1651,13 +1344,10 @@ About Section: layout with the interactive gradient background, glass cards, and
 }
 
 .stat-number {
-    font-family: 'Unbounded', sans-serif;
+    color: #3ED0C4;
+    font-family: var(--font-numeral);
     font-size: clamp(1.6rem, 3vw, 2.2rem);
     font-weight: 700;
-    background: linear-gradient(135deg, #3ED0C4 0%, #069494 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
 }
 
 .stat-label {
@@ -1669,7 +1359,7 @@ About Section: layout with the interactive gradient background, glass cards, and
 /* Responsive Design */
 @media (max-width: 768px) {
     .stats-bar {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     }
 
     /* Mobile About Section Optimizations */
@@ -1683,25 +1373,6 @@ About Section: layout with the interactive gradient background, glass cards, and
         filter: none;
         display: none;
         /* Hide complex animations */
-    }
-
-    /* Mobile-optimized glass cards */
-    .about-section .glass-card {
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        padding: 1.5rem;
-        border-radius: 16px;
-        margin-bottom: 1rem;
-    }
-
-    .about-section .glass-card:hover {
-        transform: none;
-        /* Disable hover transform on mobile */
-    }
-
-    .about-section .glass-card:active {
-        transform: scale(0.98);
-        transition: transform 0.2s ease;
     }
 }
 
@@ -1750,11 +1421,7 @@ Portfolio Section: Infinite scroll and testimonial cards.
 }
 
 #portfolio h2 {
-    background: linear-gradient(45deg, #3ED0C4, #069494, #ffffff);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    text-shadow: 0 0 30px rgba(62, 208, 196, 0.3);
+    color: #fff;
     position: relative;
     z-index: 2;
     /* Reduce spacing around title */
@@ -1864,23 +1531,18 @@ Portfolio Section: Infinite scroll and testimonial cards.
 }
 
 .comment-card:hover {
-    box-shadow:
-        0 25px 50px rgba(0, 0, 0, 0.25),
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25),
         0 10px 25px rgba(0, 0, 0, 0.15),
         inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        0 0 0 1px rgba(6, 148, 148, 0.2),
-        0 0 40px rgba(6, 148, 148, 0.1);
+        0 0 0 1px rgba(6, 148, 148, 0.2);
     transform: translateY(-8px) scale(1.02);
     border-color: rgba(6, 148, 148, 0.2);
 }
 
 .comment-card:hover .client-image {
     transform: scale(1.3) translateY(-10px);
-    box-shadow:
-        0 30px 70px rgba(0, 0, 0, 0.7),
-        0 15px 40px rgba(62, 208, 196, 0.5),
-        0 0 50px rgba(62, 208, 196, 0.4),
-        0 0 80px rgba(62, 208, 196, 0.2);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7),
+        0 15px 40px rgba(0, 0, 0, 0.35);
     border-color: rgba(255, 255, 255, 0.8);
 }
 
@@ -1917,17 +1579,40 @@ Portfolio Section: Infinite scroll and testimonial cards.
     /* Pop out significantly from top */
     left: 20px;
     /* Positioned to extend beyond card */
-    box-shadow:
-        0 20px 50px rgba(0, 0, 0, 0.6),
-        0 10px 30px rgba(62, 208, 196, 0.4),
-        0 0 40px rgba(62, 208, 196, 0.3),
-        0 0 60px rgba(62, 208, 196, 0.1);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6),
+        0 10px 30px rgba(0, 0, 0, 0.35);
     /* Enhanced image glow with multiple layers */
     z-index: 100;
     /* Very high z-index to ensure it's above everything */
     transform: scale(1.15);
     /* Make it bigger */
     transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), border-color 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* Testimonial without a photo: the person's initial in the same frame. */
+.client-initial {
+    display: grid;
+    place-items: center;
+    background: #2a2566;
+    color: #3ED0C4;
+    font-family: var(--font-text);
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.comment-popup-image.client-initial {
+    font-size: 2.25rem;
+}
+
+/* Long owner-entered names/roles stay inside the fixed-height card. */
+.comment-card .client-info h3,
+.comment-card .client-info span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 .client-info {
@@ -1960,6 +1645,13 @@ Portfolio Section: Infinite scroll and testimonial cards.
     padding-left: 0;
     margin-top: auto;
     /* Push text to bottom of remaining space */
+    /* Cards are a fixed 200px: long quotes are cut to 3 lines here and
+       read in full in the popup the card opens. */
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 .portfolio-container::before,
@@ -2019,7 +1711,7 @@ Contact Section: Contact cards, form, and layout.
 }
 
 .contact-brandmark-word {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-numeral);
     font-weight: 500;
     font-size: clamp(2.5rem, 9vw, 6rem);
     color: #fff;
@@ -2087,20 +1779,18 @@ Contact Section: Contact cards, form, and layout.
     z-index: 1;
 }
 
-
-
 .contact-tagline {
     font-size: 1.1rem;
     color: rgba(255, 255, 255, 0.8);
     margin-bottom: 2.5rem;
-    font-family: 'Manrope', sans-serif;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
+    font-family: var(--font-text);
     opacity: 0.9;
     position: relative;
     z-index: 10;
     text-align: center;
-    font-weight: 300;
+    font-weight: 400;
+    max-width: 52ch;
+    margin-inline: auto;
 }
 
 .contact-grid {
@@ -2124,7 +1814,6 @@ Contact Section: Contact cards, form, and layout.
     .contact-tagline {
         font-size: 1rem;
         margin-bottom: 2rem;
-        letter-spacing: 1px;
     }
 
     .contact-grid {
@@ -2232,7 +1921,7 @@ Contact Section: Contact cards, form, and layout.
     width: 60px;
     height: 2px;
     background: linear-gradient(90deg, transparent, rgba(6, 148, 148, 0.4), transparent);
-    box-shadow: 0 0 10px rgba(6, 148, 148, 0.3);
+    box-shadow: none;
     pointer-events: none;
     z-index: -1;
 }
@@ -2311,14 +2000,12 @@ Contact Section: Contact cards, form, and layout.
 /* Enhanced hover effects for contact cards */
 .contact-card.small-card:hover {
     transform: translateY(-12px) scale(1.05);
-    box-shadow:
-        0 35px 70px rgba(0, 0, 0, 0.4),
-        0 20px 40px rgba(6, 148, 148, 0.25),
-        0 10px 20px rgba(6, 148, 148, 0.15),
+    box-shadow: 0 35px 70px rgba(0, 0, 0, 0.4),
+        0 20px 40px rgba(0, 0, 0, 0.28),
+        0 10px 20px rgba(0, 0, 0, 0.17),
         inset 0 3px 0 rgba(255, 255, 255, 0.3),
         inset 0 -3px 0 rgba(255, 255, 255, 0.2),
-        0 0 0 1px rgba(6, 148, 148, 0.4),
-        0 0 30px rgba(6, 148, 148, 0.2);
+        0 0 0 1px rgba(6, 148, 148, 0.4);
     border-color: rgba(6, 148, 148, 0.4);
     /* Was 0.18 - lowered to match the more transparent resting state */
     background: rgba(255, 255, 255, 0.12);
@@ -2335,7 +2022,8 @@ Contact Section: Contact cards, form, and layout.
 
 /* Icon styles and hover effect */
 .small-card .contact-icon {
-    font-size: 2.2rem;
+    font-size: 2rem;
+    color: #3ED0C4;
     margin-bottom: 1rem;
     will-change: transform, opacity;
     transform: translateZ(0);
@@ -2363,6 +2051,11 @@ Contact Section: Contact cards, form, and layout.
 .small-card .contact-link {
     display: block;
     word-break: break-word;
+}
+
+/* No contact details set yet (all cards [hidden]): the form stands alone, centred. */
+.contact-grid:has(> .contact-cards-container[hidden]) {
+    justify-content: center;
 }
 
 /* Right side - Contact Form */
@@ -2427,13 +2120,11 @@ Contact Section: Contact cards, form, and layout.
 
 .contact-form-container:hover {
     border-color: rgba(6, 148, 148, 0.3);
-    box-shadow:
-        0 30px 60px rgba(0, 0, 0, 0.4),
-        0 15px 30px rgba(6, 148, 148, 0.2),
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4),
+        0 15px 30px rgba(0, 0, 0, 0.22),
         inset 0 3px 0 rgba(255, 255, 255, 0.3),
         inset 0 -3px 0 rgba(255, 255, 255, 0.2),
-        0 0 0 1px rgba(6, 148, 148, 0.3),
-        0 0 30px rgba(6, 148, 148, 0.15);
+        0 0 0 1px rgba(6, 148, 148, 0.3);
 }
 
 .contact-form-container h3 {
@@ -2495,17 +2186,19 @@ Contact Section: Contact cards, form, and layout.
 
 .form-group input::placeholder,
 .form-group textarea::placeholder {
-    color: rgba(255, 255, 255, 0.5);
+    /* Lavender tinted from the form's indigo, not grey: 4.6:1+ on the glass field. */
+    color: #d9d6f5;
 }
 
 .form-group input:focus,
 .form-group textarea:focus {
     outline: none;
-    border-color: rgba(6, 148, 148, 0.5);
+    /* Visible focus on the dark glass: solid brand-teal border + 2px ring
+       (the old 15% teal ring was close to invisible). */
+    border-color: #3ED0C4;
     box-shadow:
         0 12px 30px rgba(0, 0, 0, 0.25),
-        0 6px 15px rgba(6, 148, 148, 0.2),
-        0 0 0 3px rgba(6, 148, 148, 0.15),
+        0 0 0 2px rgba(62, 208, 196, 0.55),
         inset 0 3px 0 rgba(255, 255, 255, 0.15),
         inset 0 -3px 0 rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.15);
@@ -2619,7 +2312,7 @@ Contact Section: Contact cards, form, and layout.
 
     .form-group input:focus,
     .form-group textarea:focus {
-        border-color: rgba(6, 148, 148, 0.6);
+        border-color: #3ED0C4;
         background: rgba(255, 255, 255, 0.12);
         transform: none;
         /* Remove transform on mobile for better UX */
@@ -2691,7 +2384,8 @@ Contact Section: Contact cards, form, and layout.
     .form-group input,
     .form-group textarea {
         padding: 0.9rem 0.8rem;
-        font-size: 14px;
+        /* 16px: iOS Safari zooms the page into any focused field smaller than this. */
+        font-size: 16px;
         border-radius: 8px;
     }
 
@@ -2917,10 +2611,8 @@ Overlap Wave: Class to create proper overlap with wave transition
     width: 90%;
     max-height: 80vh;
     overflow-y: auto;
-    box-shadow:
-        0 25px 80px rgba(0, 0, 0, 0.4),
-        0 0 0 1px rgba(255, 255, 255, 0.1),
-        0 0 50px rgba(62, 208, 196, 0.2);
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4),
+        0 0 0 1px rgba(255, 255, 255, 0.1);
     transform: scale(0.8) translateY(50px);
     opacity: 0;
     will-change: transform, opacity;
@@ -2940,9 +2632,7 @@ Overlap Wave: Class to create proper overlap with wave transition
     border-radius: 20px;
     object-fit: cover;
     border: 3px solid rgba(255, 255, 255, 0.3);
-    box-shadow:
-        0 15px 40px rgba(0, 0, 0, 0.3),
-        0 0 25px rgba(62, 208, 196, 0.2);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
 }
 
 .comment-popup-info h3 {
@@ -3165,7 +2855,7 @@ Overlap Wave: Class to create proper overlap with wave transition
     -moz-user-select: none;
     -ms-user-select: none;
     font-family: inherit;
-    letter-spacing: -0.05em;
+    letter-spacing: 0;
     font-weight: 700;
     font-size: 1em;
     color: #000000;
@@ -3429,7 +3119,7 @@ Overlap Wave: Class to create proper overlap with wave transition
     -moz-user-select: none;
     -ms-user-select: none;
     font-family: inherit;
-    letter-spacing: -0.05em;
+    letter-spacing: 0;
     font-weight: 500;
     font-size: 1em;
     color: #fff;

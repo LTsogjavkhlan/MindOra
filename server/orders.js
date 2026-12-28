@@ -29,13 +29,17 @@ class OrderError extends Error {
 const trusted = mongoose.trusted;
 
 /**
- * @param {Array<{productId: string, quantity: number}>} requested - already validated
+ * @param {Array<{productId: string, quantity: number, unitPrice?: number}>} requested - already
+ *   validated; unitPrice is the price the customer was shown
  * @param {{name, phone, email, address, note}} customer - already validated
+ * @param {string} [requestId] - see models/Order.js
  */
-async function placeOrder(requested, customer) {
+async function placeOrder(requested, customer, requestId) {
     // Merge duplicate lines for the same product.
     const quantities = new Map();
-    for (const { productId, quantity } of requested) {
+    const shownPrices = new Map();
+    for (const { productId, quantity, unitPrice } of requested) {
+        if (unitPrice !== undefined) shownPrices.set(productId, unitPrice);
         quantities.set(productId, (quantities.get(productId) || 0) + quantity);
     }
     const ids = [...quantities.keys()];
@@ -56,8 +60,12 @@ async function placeOrder(requested, customer) {
                     title: byId.get(id)?.title || '',
                     available: byId.get(id)?.stock || 0,
                 }));
-            if (shortages.length) {
-                throw new OrderError(409, 'Зарим бүтээгдэхүүний үлдэгдэл хүрэлцэхгүй байна.', { shortages });
+            // Never charge a price the customer hasn't seen.
+            const priceChanges = ids
+                .filter((id) => byId.has(id) && shownPrices.has(id) && shownPrices.get(id) !== byId.get(id).price)
+                .map((id) => ({ productId: id, title: byId.get(id).title, price: byId.get(id).price }));
+            if (shortages.length || priceChanges.length) {
+                throw new OrderError(409, 'Сагсан дахь бүтээгдэхүүний үлдэгдэл эсвэл үнэ өөрчлөгдсөн байна.', { shortages, priceChanges });
             }
 
             // The `stock >= quantity` condition is the real guard against overselling.
@@ -85,7 +93,7 @@ async function placeOrder(requested, customer) {
             const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
             const orderNumber = await nextSequence('order', { start: FIRST_ORDER_NUMBER, session });
 
-            [order] = await Order.create([{ orderNumber, items, total, customer }], { session });
+            [order] = await Order.create([{ requestId, orderNumber, items, total, customer }], { session });
         });
         return order;
     } finally {

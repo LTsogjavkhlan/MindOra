@@ -71,7 +71,7 @@ body {
 
 /* Main title */
 .hero-title {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 3.5rem;
     font-weight: 700;
     margin-bottom: 20px;
@@ -84,7 +84,7 @@ body {
 
 /* Hero description */
 .hero-description {
-    font-family: 'Manrope', sans-serif;
+    font-family: var(--font-text);
     font-size: 1.2rem;
     font-weight: 300;
     color: rgba(255, 255, 255, 0.9);
@@ -147,7 +147,7 @@ body {
 }
 
 .category-title {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 1.5rem;
     font-weight: 600;
     margin-bottom: 15px;
@@ -155,7 +155,7 @@ body {
 }
 
 .category-description {
-    font-family: 'Manrope', sans-serif;
+    font-family: var(--font-text);
     font-size: 0.95rem;
     color: rgba(255, 255, 255, 0.8);
     margin-bottom: 25px;
@@ -235,7 +235,7 @@ body {
 }
 
 .section-title {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 2.5rem;
     font-weight: 700;
     color: #1E1A4D;
@@ -246,7 +246,7 @@ body {
 }
 
 .section-description {
-    font-family: 'Manrope', sans-serif;
+    font-family: var(--font-text);
     font-size: 1.1rem;
     color: #555;
     text-align: center;
@@ -343,7 +343,7 @@ body {
     padding: 5px 15px;
     background-color: #ff6b6b;
     color: white;
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 0.8rem;
     font-weight: 600;
     border-radius: 20px;
@@ -367,13 +367,13 @@ body {
 }
 
 .course-category {
-    font-family: 'Manrope', sans-serif;
+    font-family: var(--font-text);
     color: #3A34A0;
     font-weight: 600;
 }
 
 .course-title {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 1.3rem;
     font-weight: 700;
     margin-bottom: 15px;
@@ -387,7 +387,7 @@ body {
 }
 
 .course-description {
-    font-family: 'Manrope', sans-serif;
+    font-family: var(--font-text);
     font-size: 0.9rem;
     color: #666;
     margin-bottom: 20px;
@@ -399,7 +399,7 @@ body {
     border: 0;
     background: none;
     cursor: pointer;
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 0.9rem;
     font-weight: 600;
     color: #3A34A0;
@@ -467,7 +467,7 @@ body {
     border: none;
     border-radius: 30px;
     padding: 8px 20px;
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;

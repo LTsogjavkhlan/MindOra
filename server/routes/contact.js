@@ -3,7 +3,7 @@ const ContactSubmission = require('../models/ContactSubmission.js');
 const { sendContactMail } = require('../mailer.js');
 const asyncHandler = require('../asyncHandler.js');
 const createRateLimiter = require('../rateLimit.js');
-const { EMAIL_REGEX, PHONE_REGEX, normalizePhone } = require('../validation.js');
+const { EMAIL_REGEX, PHONE_REGEX, normalizePhone, cleanText } = require('../validation.js');
 
 const router = Router();
 
@@ -20,7 +20,8 @@ router.post('/', contactRateLimit, asyncHandler(async (req, res) => {
         return res.status(400).json({ success: false, message: 'Шаардлагатай бүх талбарыг бөглөнө үү.' });
     }
 
-    if (!EMAIL_REGEX.test(email)) {
+    // Length first: the regex gets very slow on huge input and would block the server.
+    if (String(email).length > 254 || !EMAIL_REGEX.test(String(email).trim())) {
         return res.status(400).json({ success: false, message: 'Зөв имэйл хаяг оруулна уу.' });
     }
 
@@ -28,27 +29,27 @@ router.post('/', contactRateLimit, asyncHandler(async (req, res) => {
         return res.status(400).json({ success: false, message: '8 оронтой зөв утасны дугаар оруулна уу.' });
     }
 
+    // Capped to the same lengths as the form's maxlength attributes.
     const fields = {
-        name: String(name).trim(),
-        phone: phone ? String(phone).trim() : '',
-        email: String(email).trim(),
-        subject: subject ? String(subject).trim() : '',
-        message: String(message).trim(),
-        sourcePage: sourcePage ? String(sourcePage).trim() : '',
+        name: cleanText(String(name), 80),
+        phone: phone ? cleanText(String(phone), 20) : '',
+        email: cleanText(String(email), 254),
+        subject: subject ? cleanText(String(subject), 150) : '',
+        message: cleanText(String(message), 3000),
+        sourcePage: sourcePage ? cleanText(String(sourcePage), 150) : '',
     };
 
     await ContactSubmission.create(fields);
 
+    // The message is already saved (and visible in the admin panel), so a
+    // failed notification email is the owner's problem, not the visitor's:
+    // reporting an error here would only make them send it again.
     try {
         await sendContactMail(fields);
-        return res.json({ success: true, message: 'Холбогдсонд баярлалаа! Бид тантай удахгүй холбогдох болно.' });
     } catch (error) {
-        console.error('Failed to send contact email:', error);
-        return res.status(502).json({
-            success: false,
-            message: 'Таны мессежийг хадгалсан ч мэдэгдэл имэйл илгээж чадсангүй. Бид тантай холбогдох болно.',
-        });
+        console.error('Failed to send contact email (submission saved):', error);
     }
+    return res.json({ success: true, message: 'Мессеж тань хүрлээ. Баярлалаа! Удахгүй имэйлээр хариу өгнө.' });
 }));
 
 module.exports = router;

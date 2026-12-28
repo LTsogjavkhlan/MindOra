@@ -51,6 +51,9 @@ password (or create the account without re-seeding), update `.env` and run:
 npm run admin:password
 ```
 
+This makes the username in `.env` the only admin account (any other is removed) and signs
+out every device that was logged in.
+
 ## 6. Check `.env`
 
 By the end of steps 2-5, `.env` should have real values (not placeholders) for:
@@ -85,7 +88,8 @@ calls the API under `/api/*`, which Vite proxies to `http://localhost:3001` in d
 
 - Public content API: `GET /api/content/:page` (`home`, `td`, `surgalt`, `zuwluguu`)
 - Admin panel: http://localhost:5173/admin.html — log in with `ADMIN_USERNAME`/`ADMIN_PASSWORD`
-- Contact form submissions land in the `contactsubmissions` MongoDB collection.
+- Contact form submissions land in the `contactsubmissions` MongoDB collection and show up in
+  the admin panel's **Мессеж** tab, even if the notification email fails.
 - Shop orders (TD page cart → `POST /api/orders`) land in the `orders` collection and show up
   in the admin panel's **Захиалга** tab. Each order emails you (`CONTACT_TO_EMAIL`) and sends
   the customer a confirmation. Payment is cash on delivery.
@@ -106,7 +110,26 @@ npm run build
 npm start
 ```
 
+Before building, set `SITE_URL` in `.env` to the site's public address (e.g.
+`https://your-domain.mn`). The build uses it to write `sitemap.xml` and `robots.txt`; without
+it, both are skipped with a warning.
+
 `npm run build` writes the site to `dist/`, and `npm start` runs the Express server, which
 serves both `dist/` and the `/api` routes from one origin (http://localhost:3001 by default).
 On a host, also set `NODE_ENV=production` (HTTPS-only session cookies) and, if the host puts
 a proxy in front of the app (most do), `TRUST_PROXY=1`.
+
+## 10. Deploy to Render
+
+`render.yaml` describes the whole setup (build, start, region, settings).
+
+1. In MongoDB Atlas, **Network Access** must allow `0.0.0.0/0`.
+2. On https://dashboard.render.com choose **New > Blueprint** and pick this repository.
+3. Fill in the values it asks for from your `.env`. `ADMIN_USERNAME`/`ADMIN_PASSWORD` are not
+   needed there: the admin account is already in the database.
+4. Check `TRUST_PROXY`: log in to the admin panel, then open `/api/admin/me` on the live site.
+   The `ip` shown must match your own address (search "what is my ip"). If it doesn't, change
+   `TRUST_PROXY` in `render.yaml`.
+5. After that, every push to the connected branch deploys automatically.
+
+If you change `SITE_URL` later (e.g. a new domain), redeploy so `sitemap.xml` is rebuilt.

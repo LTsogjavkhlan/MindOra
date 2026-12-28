@@ -41,7 +41,7 @@ body {
 }
 
 body {
-    font-family: 'Manrope', sans-serif;
+    font-family: var(--font-text);
     color: var(--text-color);
     line-height: 1.6;
     overflow-x: hidden;
@@ -52,7 +52,7 @@ h1,
 h2,
 h3,
 h4 {
-    font-family: 'Unbounded', sans-serif;
+    font-family: var(--font-text);
     font-weight: 700;
 }
 
