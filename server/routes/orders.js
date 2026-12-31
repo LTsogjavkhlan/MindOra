@@ -5,7 +5,7 @@ const asyncHandler = require('../asyncHandler.js');
 const createRateLimiter = require('../rateLimit.js');
 const Order = require('../models/Order.js');
 const { placeOrder } = require('../orders.js');
-const { sendOrderNotification, sendOrderConfirmation } = require('../mailer.js');
+const { sendEmails } = require('../notify.js');
 const { EMAIL_REGEX, PHONE_REGEX, normalizePhone, cleanText } = require('../validation.js');
 
 const router = Router();
@@ -91,10 +91,7 @@ router.post('/', orderRateLimit, asyncHandler(async (req, res) => {
 
     // The order is saved; an email hiccup shouldn't turn it into an error for the customer.
     // waitUntil keeps a Vercel function alive until they are sent; elsewhere it does nothing.
-    waitUntil(Promise.allSettled([sendOrderNotification(order), sendOrderConfirmation(order)]).then((results) => {
-        results.filter((r) => r.status === 'rejected')
-            .forEach((r) => console.error(`Order #${order.orderNumber} email failed:`, r.reason));
-    }));
+    waitUntil(sendEmails(order));
 
     orderPlaced(res, order);
 }));

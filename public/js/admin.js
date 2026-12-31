@@ -496,6 +496,16 @@
             return buttons ? `<div class="inbox-actions">${buttons}</div>` : '';
         };
 
+        // Emails still unsent after two minutes have failed (new ones may be on their way).
+        const RECIPIENTS = { owner: 'танд', customer: 'хэрэглэгчид' };
+        const hasFailedEmail = (item) => item.unsentEmails?.length > 0 && Date.now() - new Date(item.createdAt) > 2 * 60 * 1000;
+        const emailBadge = (item) => (hasFailedEmail(item) ? '<span class="status-badge status-email-failed">Имэйл илгээгдээгүй</span>' : '');
+        const emailWarning = (item) => (hasFailedEmail(item) ? `
+            <div class="email-failed">
+                <p>Имэйл илгээгдээгүй: ${item.unsentEmails.map((name) => RECIPIENTS[name]).join(', ')}.</p>
+                <button type="button" class="btn-secondary btn-small" data-resend="${item._id}">Имэйлийг дахин илгээх</button>
+            </div>` : '');
+
         async function load() {
             try {
                 const data = await apiFetch(url + (filter ? `?status=${filter}` : ''));
@@ -503,7 +513,7 @@
                 badge.textContent = data.counts.new;
                 badge.hidden = !data.counts.new;
                 list.innerHTML = items.length
-                    ? items.map((item) => itemHtml(item, { statusBadge, actionsHtml })).join('')
+                    ? items.map((item) => itemHtml(item, { statusBadge, actionsHtml, emailBadge, emailWarning })).join('')
                     : `<p class="empty-state">${emptyText}</p>`;
             } catch (err) {
                 list.innerHTML = loadErrorHtml(err);
@@ -521,6 +531,20 @@
                 filter = btn.dataset.status;
                 load();
             });
+        });
+
+        list.addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-resend]');
+            if (!btn) return;
+            btn.disabled = true;
+            hideAlert(adminStatus);
+            try {
+                await apiFetch(`${url}/${btn.dataset.resend}/resend-emails`, { method: 'POST' });
+                await load();
+            } catch (err) {
+                btn.disabled = false;
+                showAlert(adminStatus, err.message);
+            }
         });
 
         // One delegated handler for every row's status buttons.
@@ -578,7 +602,7 @@
             delivered: 'Захиалгыг хүргэгдсэн гэж тэмдэглэх үү? Энэ үйлдлийг буцаах боломжгүй.',
         }[status] || ''),
         afterStatusChange: (status) => { if (status === 'cancelled') loadProducts(); }, // stock changed
-        itemHtml: (order, { statusBadge, actionsHtml }) => {
+        itemHtml: (order, { statusBadge, actionsHtml, emailBadge, emailWarning }) => {
             const c = order.customer;
             const items = order.items.map((item) => `
                 <li><span>${escapeHtml(item.title)} &times; ${item.quantity}</span><span>${formatPrice(item.unitPrice * item.quantity)}</span></li>`).join('');
@@ -589,6 +613,7 @@
                         <span class="inbox-name">${escapeHtml(c.name)}</span>
                         <span class="inbox-amount">${formatPrice(order.total)}</span>
                         ${summaryDate(order.createdAt)}
+                        ${emailBadge(order)}
                         ${statusBadge(order.status)}
                     </summary>
                     <div class="inbox-body">
@@ -601,6 +626,7 @@
                             ${c.note ? `<dt>Тэмдэглэл</dt><dd class="pre-wrap">${escapeHtml(c.note)}</dd>` : ''}
                             <dt>Төлбөр</dt><dd>Хүргэлтээр бэлнээр</dd>
                         </dl>
+                        ${emailWarning(order)}
                         ${actionsHtml(order)}
                     </div>
                 </details>`;
@@ -621,12 +647,13 @@
             .filter(([status]) => status !== current)
             .map(([status, label]) => [status, label, ENROLLMENT_ACTION_STYLE[status]]),
         emptyText: 'Бүртгэлийн хүсэлт алга байна.',
-        itemHtml: (e, { statusBadge, actionsHtml }) => `
+        itemHtml: (e, { statusBadge, actionsHtml, emailBadge, emailWarning }) => `
             <details class="inbox-card">
                 <summary>
                     <span class="inbox-key">${escapeHtml(e.courseTitle)}</span>
                     <span class="inbox-name">${escapeHtml(e.name)}</span>
                     ${summaryDate(e.createdAt)}
+                    ${emailBadge(e)}
                     ${statusBadge(e.status)}
                 </summary>
                 <div class="inbox-body">
@@ -635,6 +662,7 @@
                         ${contactRows(e)}
                         ${e.note ? `<dt>Тэмдэглэл</dt><dd class="pre-wrap">${escapeHtml(e.note)}</dd>` : ''}
                     </dl>
+                    ${emailWarning(e)}
                     ${actionsHtml(e)}
                 </div>
             </details>`,
@@ -650,12 +678,13 @@
             ? [['replied', 'Хариулсан гэж тэмдэглэх', 'btn-primary']]
             : [['new', 'Шинэ болгох', 'btn-secondary']]),
         emptyText: 'Мессеж алга байна.',
-        itemHtml: (m, { statusBadge, actionsHtml }) => `
+        itemHtml: (m, { statusBadge, actionsHtml, emailBadge, emailWarning }) => `
             <details class="inbox-card">
                 <summary>
                     <span class="inbox-key">${escapeHtml(m.subject || 'Гарчиггүй')}</span>
                     <span class="inbox-name">${escapeHtml(m.name)}</span>
                     ${summaryDate(m.createdAt)}
+                    ${emailBadge(m)}
                     ${statusBadge(m.status)}
                 </summary>
                 <div class="inbox-body">
@@ -665,6 +694,7 @@
                         <dt>Имэйл</dt><dd><a href="mailto:${escapeHtml(m.email)}">${escapeHtml(m.email)}</a></dd>
                         ${m.sourcePage ? `<dt>Хуудас</dt><dd>${escapeHtml(m.sourcePage)}</dd>` : ''}
                     </dl>
+                    ${emailWarning(m)}
                     ${actionsHtml(m)}
                 </div>
             </details>`,

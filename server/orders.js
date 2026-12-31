@@ -4,6 +4,7 @@
 const { mongoose } = require('./db.js');
 const Product = require('./models/Product.js');
 const Order = require('./models/Order.js');
+const { allEmails } = require('./notify.js');
 const { nextSequence } = require('./models/Counter.js');
 
 const FIRST_ORDER_NUMBER = 1001;
@@ -93,7 +94,7 @@ async function placeOrder(requested, customer, requestId) {
             const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
             const orderNumber = await nextSequence('order', { start: FIRST_ORDER_NUMBER, session });
 
-            [order] = await Order.create([{ requestId, orderNumber, items, total, customer }], { session });
+            [order] = await Order.create([{ requestId, orderNumber, items, total, customer, unsentEmails: allEmails('Order') }], { session });
         });
         return order;
     } finally {

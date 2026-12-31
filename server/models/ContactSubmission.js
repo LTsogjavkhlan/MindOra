@@ -1,4 +1,5 @@
 const { mongoose } = require('../db.js');
+const { unsentEmailsField } = require('../notify.js');
 
 const CONTACT_STATUSES = ['new', 'replied'];
 
@@ -11,6 +12,7 @@ const contactSubmissionSchema = new mongoose.Schema({
     sourcePage: { type: String, default: '' },
     // Messages saved before this field existed have no status; they count as 'new'.
     status: { type: String, enum: CONTACT_STATUSES, default: 'new' },
+    unsentEmails: unsentEmailsField,
     createdAt: { type: Date, default: Date.now },
 });
 

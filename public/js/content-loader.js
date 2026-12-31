@@ -7,7 +7,7 @@
     if (!PAGE) return;
 
     const HERO_BODY_SELECTOR = { td: '.hero-subtitle', surgalt: '.hero-description', zuwluguu: '.hero-subtitle' };
-    const IMG_FALLBACK = `onerror="this.onerror=null;this.removeAttribute('srcset');this.src='/assets/images/placeholder.svg'"`;
+    const IMG_FALLBACK = 'data-fallback'; // see the error listener in html-utils.js
 
     // How wide each kind of image is on the page (see imageAttrs in html-utils.js).
     const SIZES = {

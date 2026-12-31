@@ -607,7 +607,26 @@ input[type="file"] {
 .status-confirmed { background: #fff4de; color: #9a6400; }
 .status-delivered { background: #e3f5f3; color: #04706f; }
 .status-replied { background: #e3f5f3; color: #04706f; }
-.status-cancelled { background: #eee; color: #666; }
+.status-cancelled { background: #eee; color: #595959; }
+.status-email-failed { background: #7a1f14; color: #fff; }
+
+/* Shown inside an order/enrollment/message whose email never went out. */
+.email-failed {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+    background: #fdecec;
+    color: #7a1f14;
+}
+
+.email-failed p {
+    margin: 0;
+}
 
 .inbox-body {
     display: grid;

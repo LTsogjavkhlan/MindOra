@@ -14,7 +14,7 @@ async function nextSequence(name, { start = 1, session } = {}) {
     const counter = await Counter.findOneAndUpdate(
         { _id: name },
         { $inc: { seq: 1 } },
-        { new: true, upsert: true, session },
+        { returnDocument: 'after', upsert: true, session },
     );
     return start - 1 + counter.seq;
 }

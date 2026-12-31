@@ -1,5 +1,5 @@
 {
-  "name": "project",
+  "name": "mindora",
   "version": "1.0.0",
   "main": "server/index.js",
   "engines": {
@@ -12,7 +12,10 @@
     "build": "vite build",
     "start": "node server/index.js",
     "seed": "node server/seed.js",
-    "admin:password": "node server/set-admin-password.js"
+    "admin:password": "node server/set-admin-password.js",
+    "test": "node --test \"tests/*.test.js\"",
+    "backup": "node server/backup.js backup",
+    "restore": "node server/backup.js restore"
   },
   "keywords": [],
   "author": "",
@@ -31,7 +34,9 @@
   },
   "devDependencies": {
     "concurrently": "^9.0.1",
-    "vite": "^5.0.0"
+    "mongodb-memory-server-core": "^12.1.0",
+    "vite": "^8.4.6"
   },
-  "description": "A fully offline-capable project using local resources"
+  "description": "MindOra website: courses, mentorship and shop",
+  "private": true
 }

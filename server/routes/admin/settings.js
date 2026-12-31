@@ -13,7 +13,7 @@ router.get('/', asyncHandler(async (req, res) => {
 router.put('/', asyncHandler(async (req, res) => {
     const update = Object.fromEntries(FIELDS.map((f) => [f, cleanText(req.body[f], 200)]));
     const settings = await SiteSettings.findOneAndUpdate({ key: 'site' }, update, {
-        new: true,
+        returnDocument: 'after',
         upsert: true,
         runValidators: true,
         setDefaultsOnInsert: true,

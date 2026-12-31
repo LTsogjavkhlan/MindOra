@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const ContactSubmission = require('../models/ContactSubmission.js');
-const { sendContactMail } = require('../mailer.js');
+const { sendEmails, allEmails } = require('../notify.js');
 const asyncHandler = require('../asyncHandler.js');
 const createRateLimiter = require('../rateLimit.js');
 const { EMAIL_REGEX, PHONE_REGEX, normalizePhone, cleanText } = require('../validation.js');
@@ -40,16 +40,12 @@ router.post('/', contactRateLimit, asyncHandler(async (req, res) => {
         sourcePage: sourcePage ? cleanText(String(sourcePage), 150) : '',
     };
 
-    await ContactSubmission.create(fields);
+    const submission = await ContactSubmission.create({ ...fields, unsentEmails: allEmails('ContactSubmission') });
 
     // The message is already saved (and visible in the admin panel), so a
     // failed notification email is the owner's problem, not the visitor's:
     // reporting an error here would only make them send it again.
-    try {
-        await sendContactMail(fields);
-    } catch (error) {
-        console.error('Failed to send contact email (submission saved):', error);
-    }
+    await sendEmails(submission);
     return res.json({ success: true, message: 'Мессеж тань хүрлээ. Баярлалаа! Удахгүй имэйлээр хариу өгнө.' });
 }));
 

@@ -1,0 +1,21 @@
+# Opens the live site and asks its API whether the database answers.
+# GitHub emails you when this fails.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://m1ndora.vercel.app' }}
+    steps:
+      # Retries for about a minute first, so a brief hiccup raises no alarm.
+      - run: curl -fsS -o /dev/null --max-time 30 --retry 3 --retry-delay 15 --retry-all-errors "$SITE_URL/"
+      - run: curl -fsS --max-time 30 --retry 3 --retry-delay 15 --retry-all-errors "$SITE_URL/api/health"

@@ -51,7 +51,7 @@ function createCrudRouter(Model, {
 
         const data = buildData ? await buildData(req) : req.body;
         const item = await Model.findOneAndUpdate({ _id: req.params.id, ...updateFilter(req) }, data, {
-            new: true,
+            returnDocument: 'after',
             runValidators: true,
             context: 'query',
         });

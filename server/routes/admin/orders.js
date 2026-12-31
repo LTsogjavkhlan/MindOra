@@ -3,6 +3,7 @@ const asyncHandler = require('../../asyncHandler.js');
 const Order = require('../../models/Order.js');
 const { ORDER_STATUSES } = require('../../models/Order.js');
 const { setOrderStatus } = require('../../orders.js');
+const resendEmails = require('./resendEmails.js');
 
 const router = Router();
 
@@ -28,5 +29,7 @@ router.patch('/:id/status', asyncHandler(async (req, res) => {
     const order = await setOrderStatus(req.params.id, status);
     res.json({ success: true, order });
 }));
+
+router.post('/:id/resend-emails', resendEmails(Order));
 
 module.exports = router;

@@ -6,7 +6,7 @@ const express = require('express');
 const multer = require('multer');
 const session = require('express-session');
 const { MongoStore } = require('connect-mongo');
-const { connectDB } = require('./db.js');
+const { connectDB, mongoose } = require('./db.js');
 const contactRouter = require('./routes/contact.js');
 const authRouter = require('./routes/auth.js');
 const contentRouter = require('./routes/content.js');
@@ -23,6 +23,7 @@ const adminContactsRouter = require('./routes/admin/contacts.js');
 const adminTestimonialsRouter = require('./routes/admin/testimonials.js');
 const adminStatsRouter = require('./routes/admin/stats.js');
 const adminSettingsRouter = require('./routes/admin/settings.js');
+const asyncHandler = require('./asyncHandler.js');
 const requireAuth = require('./middleware/requireAuth.js');
 
 if (!process.env.SESSION_SECRET) {
@@ -30,6 +31,7 @@ if (!process.env.SESSION_SECRET) {
 }
 
 const app = express();
+app.disable('x-powered-by');
 const isProduction = process.env.NODE_ENV === 'production';
 
 // Only trust X-Forwarded-* when a proxy is actually in front (see .env.example);
@@ -44,6 +46,11 @@ app.use(express.json());
 // Already connected on a normal server; on Vercel the first request of each new
 // instance connects here.
 app.use('/api', (req, res, next) => { connectDB().then(() => next(), next); });
+// For uptime checks: only answers 200 when the database answers too.
+app.get('/api/health', asyncHandler(async (req, res) => {
+    await mongoose.connection.db.admin().ping();
+    res.set('Cache-Control', 'no-store').json({ success: true });
+}));
 app.use(session({
     secret: process.env.SESSION_SECRET,
     resave: false,

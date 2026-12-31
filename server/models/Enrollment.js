@@ -1,4 +1,5 @@
 const { mongoose } = require('../db.js');
+const { unsentEmailsField } = require('../notify.js');
 
 const ENROLLMENT_STATUSES = ['new', 'contacted', 'enrolled', 'cancelled'];
 
@@ -12,6 +13,7 @@ const enrollmentSchema = new mongoose.Schema({
     email: { type: String, required: true },
     note: { type: String, default: '' },
     status: { type: String, enum: ENROLLMENT_STATUSES, default: 'new' },
+    unsentEmails: unsentEmailsField,
 }, { timestamps: true });
 
 enrollmentSchema.index({ status: 1, createdAt: -1 });

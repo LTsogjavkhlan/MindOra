@@ -63,11 +63,11 @@ export default defineConfig({
     assetsDir: 'static',
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        surgalt: resolve(__dirname, 'surgalt.html'),
-        zuwluguu: resolve(__dirname, 'zuwluguu.html'),
-        td: resolve(__dirname, 'TD.html'),
-        admin: resolve(__dirname, 'admin.html'),
+        main: resolve(import.meta.dirname, 'index.html'),
+        surgalt: resolve(import.meta.dirname, 'surgalt.html'),
+        zuwluguu: resolve(import.meta.dirname, 'zuwluguu.html'),
+        td: resolve(import.meta.dirname, 'TD.html'),
+        admin: resolve(import.meta.dirname, 'admin.html'),
       },
     },
   },

@@ -2,6 +2,7 @@ const { Router } = require('express');
 const asyncHandler = require('../../asyncHandler.js');
 const Enrollment = require('../../models/Enrollment.js');
 const { ENROLLMENT_STATUSES } = require('../../models/Enrollment.js');
+const resendEmails = require('./resendEmails.js');
 
 const router = Router();
 
@@ -25,9 +26,11 @@ router.patch('/:id/status', asyncHandler(async (req, res) => {
     if (!ENROLLMENT_STATUSES.includes(status)) {
         return res.status(400).json({ success: false, message: 'Төлөв буруу байна.' });
     }
-    const enrollment = await Enrollment.findByIdAndUpdate(req.params.id, { status }, { new: true });
+    const enrollment = await Enrollment.findByIdAndUpdate(req.params.id, { status }, { returnDocument: 'after' });
     if (!enrollment) return res.status(404).json({ success: false, message: 'Бүртгэл олдсонгүй.' });
     res.json({ success: true, enrollment });
 }));
+
+router.post('/:id/resend-emails', resendEmails(Enrollment));
 
 module.exports = router;

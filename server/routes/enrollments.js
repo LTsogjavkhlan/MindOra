@@ -5,7 +5,7 @@ const asyncHandler = require('../asyncHandler.js');
 const createRateLimiter = require('../rateLimit.js');
 const Course = require('../models/Course.js');
 const Enrollment = require('../models/Enrollment.js');
-const { sendEnrollmentNotification, sendEnrollmentConfirmation } = require('../mailer.js');
+const { sendEmails, allEmails } = require('../notify.js');
 const { EMAIL_REGEX, PHONE_REGEX, normalizePhone, cleanText } = require('../validation.js');
 
 const router = Router();
@@ -41,14 +41,11 @@ router.post('/', enrollmentRateLimit, asyncHandler(async (req, res) => {
     const course = await Course.findById(courseId, 'title').lean();
     if (!course) return res.status(404).json({ success: false, message: 'Хичээл олдсонгүй.' });
 
-    const enrollment = await Enrollment.create({ course: course._id, courseTitle: course.title, ...fields });
+    const enrollment = await Enrollment.create({ course: course._id, courseTitle: course.title, ...fields, unsentEmails: allEmails('Enrollment') });
 
     // Saved already; an email hiccup shouldn't turn into an error for the student.
     // waitUntil keeps a Vercel function alive until they are sent; elsewhere it does nothing.
-    waitUntil(Promise.allSettled([sendEnrollmentNotification(enrollment), sendEnrollmentConfirmation(enrollment)]).then((results) => {
-        results.filter((r) => r.status === 'rejected')
-            .forEach((r) => console.error(`Enrollment ${enrollment._id} email failed:`, r.reason));
-    }));
+    waitUntil(sendEmails(enrollment));
 
     res.status(201).json({ success: true, message: 'Бүртгэлийн хүсэлтийг хүлээн авлаа. Бид тантай удахгүй холбогдоно.' });
 }));

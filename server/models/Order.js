@@ -1,4 +1,5 @@
 const { mongoose } = require('../db.js');
+const { unsentEmailsField } = require('../notify.js');
 
 const ORDER_STATUSES = ['new', 'confirmed', 'delivered', 'cancelled'];
 
@@ -30,6 +31,7 @@ const orderSchema = new mongoose.Schema({
     },
     paymentMethod: { type: String, enum: ['cash_on_delivery'], default: 'cash_on_delivery' },
     status: { type: String, enum: ORDER_STATUSES, default: 'new' },
+    unsentEmails: unsentEmailsField,
 }, { timestamps: true });
 
 orderSchema.index({ status: 1, createdAt: -1 });

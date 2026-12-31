@@ -132,3 +132,35 @@ Express app for every `/api/*` request. Each push to `main` deploys automaticall
    nor are `PORT`, `TRUST_PROXY`, `NODE_ENV` or `DNS_SERVERS`.
 3. Set `SITE_URL` too if you use your own domain; otherwise the Vercel address is used.
 4. Redeploy: changed variables only apply to new deployments.
+
+## 11. Backups
+
+MongoDB's free tier keeps no backups, so make your own, for example once a week:
+
+```
+npm run backup
+```
+
+It only reads from the database, and saves everything to one file in `backups/`. That file
+contains customer names, phones and addresses: git ignores the folder, and you should not
+share it. Photos uploaded in the admin panel stay on Cloudinary and are not in the file.
+
+To check that a backup works, or to recover, restore it into a **new, empty** database:
+
+```
+npm run restore -- backups/<file> --to mindora-restored
+```
+
+It refuses to touch a database that already holds data. To switch the site to the restored
+copy, change the database name at the end of `MONGODB_URI` (in Vercel too, then redeploy).
+
+## 12. Checks and alerts
+
+- `npm test` runs the automated tests on a temporary database. Your real data and Gmail are
+  never touched. GitHub runs them for every push and pull request ("Tests").
+- GitHub also opens the live site and its database every 30 minutes ("Uptime") and emails you
+  when that fails. It checks `https://m1ndora.vercel.app`; after moving to your own domain,
+  add a repository variable `SITE_URL` (**Settings > Secrets and variables > Actions >
+  Variables**). GitHub pauses scheduled checks after 60 days without any commits.
+- When an order, enrollment or message email could not be sent, the admin panel marks it
+  "Имэйл илгээгдээгүй" and offers a button to send it again.

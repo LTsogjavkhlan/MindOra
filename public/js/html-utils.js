@@ -27,6 +27,17 @@ window.MAX_PER_PRODUCT = 5;
 window.COURSE_LEVELS = { beginner: 'Анхан', intermediate: 'Дунд', advanced: 'Ахисан' };
 window.COURSE_FORMATS = { online: 'Онлайн', classroom: 'Танхим', hybrid: 'Хосолсон' };
 
+// Images marked data-fallback show a placeholder when they can't be loaded. (One
+// listener instead of onerror="..." attributes, which the site's security policy
+// in vercel.json blocks along with every other inline script.)
+document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-fallback')) return;
+    img.removeAttribute('data-fallback');
+    img.removeAttribute('srcset');
+    img.src = '/assets/images/placeholder.svg';
+}, true);
+
 // ---------------- Right-sized images ----------------
 // Smaller WebP copies of the bundled photos: assets/images/opt/<name>-<width>.webp.
 // When adding or replacing one of these photos, regenerate its copies too, or
