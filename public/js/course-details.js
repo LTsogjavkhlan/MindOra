@@ -37,7 +37,7 @@
 
     function render(course) {
         media.innerHTML = course.imageUrl
-            ? `<img src="${escapeHtml(course.imageUrl)}" alt="${escapeHtml(course.imageAlt)}">`
+            ? `<img ${imageAttrs(course.imageUrl, '(max-width: 768px) 100vw, 640px')} alt="${escapeHtml(course.imageAlt)}">`
             : '';
         media.hidden = !course.imageUrl;
 

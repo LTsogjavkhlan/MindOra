@@ -7,7 +7,16 @@
     if (!PAGE) return;
 
     const HERO_BODY_SELECTOR = { td: '.hero-subtitle', surgalt: '.hero-description', zuwluguu: '.hero-subtitle' };
-    const IMG_FALLBACK = `onerror="this.onerror=null;this.src='/assets/images/placeholder.svg'"`;
+    const IMG_FALLBACK = `onerror="this.onerror=null;this.removeAttribute('srcset');this.src='/assets/images/placeholder.svg'"`;
+
+    // How wide each kind of image is on the page (see imageAttrs in html-utils.js).
+    const SIZES = {
+        // The photo covers the screen, so on a tall phone it is wider than the screen.
+        hero: '(max-width: 768px) 65vh, max(100vw, 150vh)',
+        card: '(max-width: 768px) 92vw, 380px',
+        icon: '96px',
+        avatar: '110px',
+    };
 
     // Escaped as a CSS string so a quote in the URL can't break out of url().
     const cssUrl = (url) => `url("${String(url).replace(/["\\\n]/g, '\\$&')}")`;
@@ -23,7 +32,7 @@
         if (titleEl) titleEl.textContent = slide.title;
         if (bodyEl) bodyEl.textContent = slide.body;
         if (heroSection && slide.imageUrl) {
-            heroSection.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), ${cssUrl(slide.imageUrl)}`;
+            heroSection.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), ${cssUrl(imageAt(slide.imageUrl, 1600))}`;
             heroSection.style.backgroundSize = 'cover';
             heroSection.style.backgroundPosition = 'center';
         }
@@ -67,8 +76,11 @@
 
         const bg = document.createElement('div');
         bg.className = 'slide-bg';
-        const priority = index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
-        bg.innerHTML = `<img src="${escapeHtml(slide.imageUrl)}" data-src="${escapeHtml(slide.imageUrl)}" alt="${escapeHtml(slide.imageAlt)}" class="lazy-load slide-bg-img" ${priority}>`;
+        // Only the first photo loads straight away; src/main.js loads the others
+        // (data-src/data-srcset) once the page is ready.
+        bg.innerHTML = index === 0
+            ? `<img ${imageAttrs(slide.imageUrl, SIZES.hero)} alt="${escapeHtml(slide.imageAlt)}" class="slide-bg-img" fetchpriority="high">`
+            : `<img ${imageAttrs(slide.imageUrl, SIZES.hero, 'data-')} alt="${escapeHtml(slide.imageAlt)}" class="lazy-load slide-bg-img">`;
         div.appendChild(bg);
 
         return div;
@@ -100,7 +112,7 @@
         container.innerHTML = categories.map((cat, i) => `
             <div class="category-card" role="article" aria-labelledby="cat${i}-title">
                 <div class="category-icon" role="img" aria-label="${escapeHtml(cat.title)}">
-                    <img src="${escapeHtml(cat.iconUrl)}" alt="${escapeHtml(cat.iconAlt)}" loading="lazy" ${IMG_FALLBACK}>
+                    <img ${imageAttrs(cat.iconUrl, SIZES.icon)} alt="${escapeHtml(cat.iconAlt)}" loading="lazy" ${IMG_FALLBACK}>
                 </div>
                 <h3 id="cat${i}-title" class="category-title">${escapeHtml(cat.title)}</h3>
                 <p class="category-description">${escapeHtml(cat.description)}</p>
@@ -122,7 +134,7 @@
         return `
             <div class="course-card" data-categories="all ${course.badge !== 'none' ? escapeHtml(course.badge) : ''}">
                 <div class="course-image">
-                    <img src="${escapeHtml(course.imageUrl)}" alt="${escapeHtml(course.imageAlt)}" loading="lazy" ${IMG_FALLBACK}>
+                    <img ${imageAttrs(course.imageUrl, SIZES.card)} alt="${escapeHtml(course.imageAlt)}" loading="lazy" ${IMG_FALLBACK}>
                     ${badgeHtml}
                 </div>
                 <div class="course-content">
@@ -173,7 +185,7 @@
             return `
                 <div class="product-card" data-category="${escapeHtml(p.category)}">
                     <div class="product-image" data-product="product-${p._id}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${escapeHtml(p.title)}: зургууд үзэх">
-                        <img src="${escapeHtml(img ? img.url : '')}" alt="${escapeHtml(img ? img.alt : p.title)}" loading="lazy">
+                        <img ${imageAttrs(img ? img.url : '', SIZES.card)} alt="${escapeHtml(img ? img.alt : p.title)}" loading="lazy">
                         <div class="gallery-overlay" aria-hidden="true">
                             <div class="gallery-icon">🖼️</div>
                             <div class="gallery-text">Илүү олон зураг үзэх</div>
@@ -222,7 +234,7 @@
             return `
                 <a href="TD.html" class="teaser-card" role="listitem">
                     <div class="teaser-image">
-                        <img src="${escapeHtml(img ? img.url : '')}" alt="${escapeHtml(img ? img.alt : p.title)}" loading="lazy">
+                        <img ${imageAttrs(img ? img.url : '', SIZES.card)} alt="${escapeHtml(img ? img.alt : p.title)}" loading="lazy">
                     </div>
                     <div class="teaser-info">
                         <h3 class="teaser-title">${escapeHtml(p.title)}</h3>
@@ -238,7 +250,7 @@
         grid.innerHTML = courses.slice(0, 3).map((c) => `
             <a href="surgalt.html" class="teaser-card" role="listitem">
                 <div class="teaser-image">
-                    <img src="${escapeHtml(c.imageUrl)}" alt="${escapeHtml(c.imageAlt)}" loading="lazy">
+                    <img ${imageAttrs(c.imageUrl, SIZES.card)} alt="${escapeHtml(c.imageAlt)}" loading="lazy">
                 </div>
                 <div class="teaser-info">
                     <span class="teaser-category">${escapeHtml(c.categoryLabel)}</span>
@@ -306,7 +318,7 @@
     function testimonialCardHtml(t, i) {
         const initial = escapeHtml(Array.from(t.name.trim())[0] || '?');
         const avatar = t.imageUrl
-            ? `<img src="${escapeHtml(t.imageUrl)}" alt="${escapeHtml(t.imageAlt || t.name)}" class="client-image" loading="lazy" ${IMG_FALLBACK}>`
+            ? `<img ${imageAttrs(t.imageUrl, SIZES.avatar)} alt="${escapeHtml(t.imageAlt || t.name)}" class="client-image" loading="lazy" ${IMG_FALLBACK}>`
             : `<span class="client-image client-initial" aria-hidden="true">${initial}</span>`;
         return `
             <article class="comment-card" aria-haspopup="dialog" tabindex="0" aria-labelledby="testimonial-${i}-name"${t.date ? ` data-date="${escapeHtml(t.date)}"` : ''}>

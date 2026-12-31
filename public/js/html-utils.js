@@ -27,6 +27,54 @@ window.MAX_PER_PRODUCT = 5;
 window.COURSE_LEVELS = { beginner: 'Анхан', intermediate: 'Дунд', advanced: 'Ахисан' };
 window.COURSE_FORMATS = { online: 'Онлайн', classroom: 'Танхим', hybrid: 'Хосолсон' };
 
+// ---------------- Right-sized images ----------------
+// Smaller WebP copies of the bundled photos: assets/images/opt/<name>-<width>.webp.
+// When adding or replacing one of these photos, regenerate its copies too, or
+// remove it from this list (the original is then used as is).
+const BUNDLED_IMAGE_WIDTHS = {
+    'cow-7200409-copy.jpg': [640, 960, 1280, 1600, 1920],
+    'hero1.jpg': [640, 960, 1200],
+    'hero2.jpg': [640, 960, 1280, 1600, 1920],
+    'hero3.jpg': [640, 960, 1280, 1600, 1920],
+    'handshake.jpg': [480, 960],
+    'surgaltcategory1.png': [192],
+    'surgaltcategory2.png': [192],
+    'surgaltcategory3.png': [192],
+};
+['card1', 'card2', 'card3', 'card4', 'service1', 'surgalt1', 'surgalt2', 'surgalt3']
+    .forEach((name) => { BUNDLED_IMAGE_WIDTHS[`${name}.jpg`] = [320, 640]; });
+const CLOUDINARY_WIDTHS = [160, 320, 640, 960, 1280, 1920];
+const CLOUDINARY_URL = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(v\d+\/.+)$/;
+
+// Every size available for an image, smallest first ([] = only the original).
+function imageVersions(url) {
+    const bundled = /^\/?assets\/images\/([\w-]+\.(?:jpg|png))$/.exec(url);
+    if (bundled && Object.hasOwn(BUNDLED_IMAGE_WIDTHS, bundled[1])) {
+        const base = `/assets/images/opt/${bundled[1].replace(/\.\w+$/, '')}`;
+        return BUNDLED_IMAGE_WIDTHS[bundled[1]].map((width) => ({ width, url: `${base}-${width}.webp` }));
+    }
+    // Uploads from the admin panel: Cloudinary resizes and compresses on request.
+    const uploaded = CLOUDINARY_URL.exec(url);
+    if (uploaded) {
+        return CLOUDINARY_WIDTHS.map((width) => ({ width, url: `${uploaded[1]}f_auto,q_auto,c_limit,w_${width}/${uploaded[2]}` }));
+    }
+    return [];
+}
+
+// One address, for an image shown at a fixed size: the smallest version at least
+// `width` pixels wide, or the original when there is none.
+window.imageAt = (url, width) => imageVersions(String(url || '')).find((v) => v.width >= width)?.url || String(url || '');
+
+// The src/srcset/sizes attributes for an <img>, already escaped. `sizes` says how
+// wide the image is on the page, so the browser downloads the version that fits.
+window.imageAttrs = function imageAttrs(url, sizes, prefix = '') {
+    const versions = imageVersions(String(url || ''));
+    const src = `${prefix}src="${escapeHtml(url)}"`;
+    if (!versions.length) return src;
+    const srcset = versions.map((v) => `${v.url.replace(/,/g, '%2C')} ${v.width}w`).join(', ');
+    return `${src} ${prefix}srcset="${escapeHtml(srcset)}" sizes="${escapeHtml(sizes)}"`;
+};
+
 // Whole tögrög -> "1,289,000₮" (the site's existing price style).
 const PRICE_FORMAT = new Intl.NumberFormat('mn-MN');
 window.formatPrice = function formatPrice(amount) {

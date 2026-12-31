@@ -54,6 +54,10 @@ router.get('/:page', asyncHandler(async (req, res) => {
     const keys = Object.keys(queries);
     const results = await Promise.all(Object.values(queries));
 
+    // Vercel's network answers from its copy, so most visits don't wait for the database.
+    // The copy refreshes in the background once it is 30 seconds old; checkout always
+    // checks price and stock against the database itself.
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=300');
     res.json({ success: true, ...Object.fromEntries(keys.map((key, i) => [key, results[i]])) });
 }));
 

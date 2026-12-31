@@ -15,31 +15,6 @@ body {
     --secondary-color: #1E1A4D !important;
 }
 
-/* Force purple color scheme for all elements that might be affected by src/style.css */
-.card-icon svg {
-    fill: var(--primary-color) !important;
-    color: var(--primary-color) !important;
-}
-
-.card-icon {
-    color: var(--primary-color) !important;
-}
-
-.section-title {
-    background: linear-gradient(45deg, var(--primary-color), var(--secondary-color)) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
-    color: transparent !important;
-}
-
-/* Override any orange colors from contact section */
-#contact h2 {
-    background: linear-gradient(135deg, #ffffff 0%, #3ED0C4 50%, #069494 100%) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
-    color: transparent !important;
-}
-
 body {
     font-family: var(--font-text);
     color: var(--text-color);
@@ -61,7 +36,8 @@ h4 {
     position: relative;
     width: 100%;
     height: 100vh;
-    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    /* A deeper teal than the brand one, so the white subtitle stays readable on it. */
+    background: linear-gradient(135deg, #04706f, var(--secondary-color));
     color: var(--white);
     display: flex;
     align-items: center;
@@ -139,13 +115,12 @@ h4 {
 
 .section-title {
     font-size: 2.5rem;
-    color: var(--accent-color);
+    color: var(--white);
     margin-bottom: 1rem;
-    background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    text-shadow: 2px 2px 4px rgba(6, 148, 148, 0.2);
+}
+
+.mentorship-text .section-title::after {
+    display: none;
 }
 
 .section-description {
@@ -287,12 +262,22 @@ h4 {
     min-width: min(300px, 100%);
 }
 
-.image-placeholder {
+/* The photo has a black background: "screen" drops the black, so the hands sit
+   directly on the brand gradient. */
+.mentorship-image {
     background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
     height: 400px;
     border-radius: 10px;
-    position: relative;
     overflow: hidden;
+    isolation: isolate;
+}
+
+.mentorship-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mix-blend-mode: screen;
 }
 
 .mentorship-benefits {
@@ -413,8 +398,10 @@ h4 {
         flex-direction: column;
     }
 
-    .image-placeholder {
-        height: 300px;
+    .mentorship-image {
+        flex: none;
+        width: 100%;
+        height: 260px;
     }
 }
 

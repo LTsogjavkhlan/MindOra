@@ -346,6 +346,18 @@ Hero Section & Slider: Fullscreen hero with image/content slider.
     line-height: 1.6;
     letter-spacing: 0.01em;
     text-shadow: 0 0 2px rgba(0, 0, 0, 0.8), 0 1px 4px rgba(0, 0, 0, 0.8), 0 1px 14px rgba(0, 0, 0, 0.7);
+    position: relative;
+}
+
+/* A soft shade behind the subtitle only, fading out on every side: the first
+   photo has white lines running through it. The rest of the photo stays clear. */
+.slide-content p::before {
+    content: '';
+    position: absolute;
+    inset: -1.75rem -4rem;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(8, 14, 18, 0.72), rgba(8, 14, 18, 0.55) 55%, transparent);
+    pointer-events: none;
 }
 
 .slide.active .slide-content p {
@@ -1447,6 +1459,12 @@ Portfolio Section: Infinite scroll and testimonial cards.
     will-change: transform;
 }
 
+/* A single testimonial doesn't scroll: centre it. */
+.infinite-scroll-container:has(> .comment-card:only-child) {
+    justify-content: center;
+    width: 100%;
+}
+
 .comment-card {
     flex: 0 0 420px;
     min-width: 420px;
@@ -1887,13 +1905,13 @@ Contact Section: Contact cards, form, and layout.
 .contact-cards-container {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(2, 1fr);
+    grid-auto-rows: 1fr;
     gap: 1.5rem;
     width: 42%;
     height: fit-content;
     position: relative;
     z-index: 10;
-    align-self: flex-start;
+    align-self: center;
 }
 
 /* Subtle glow around cards container */
