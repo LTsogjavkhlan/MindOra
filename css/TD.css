@@ -208,12 +208,6 @@ body[data-page="td"]::before {
     margin-top: 0.5rem;
     position: relative;
     z-index: 3;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    background: linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
 }
 
 .product-price {
@@ -223,7 +217,6 @@ body[data-page="td"]::before {
     margin: 0.4rem 0;
     position: relative;
     z-index: 3;
-    text-shadow: 0 0 25px rgba(62, 208, 196, 0.4);
 }
 
 .product-description {
@@ -1058,7 +1051,7 @@ body[data-page="td"]::before {
 
 .checkout-field input::placeholder,
 .checkout-field textarea::placeholder {
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .checkout-field input:focus,
