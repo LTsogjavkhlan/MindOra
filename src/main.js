@@ -63,7 +63,7 @@ document.addEventListener("content:rendered", () => {
         // Date-only ISO strings parse as UTC midnight, so read them back in UTC.
         const date = card.dataset.date ? formatDate(card.dataset.date, { utc: true }) : '';
         const avatarHtml = image && image.tagName === 'IMG'
-            ? `<img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" class="comment-popup-image">`
+            ? `<img src="${escapeHtml(image.currentSrc || image.src)}" alt="${escapeHtml(image.alt)}" class="comment-popup-image">`
             : `<span class="comment-popup-image client-initial" aria-hidden="true">${escapeHtml(image ? image.textContent : '')}</span>`;
         const opener = document.activeElement;
 
@@ -168,7 +168,6 @@ document.addEventListener("content:rendered", () => {
         initAboutAnimatedBackground();
         initSectionTracking();
         setupSlider();
-        lazyLoad();
         setupInfiniteScroll();
         initShowcaseAnimations();
         initNewSectionAnimations();
@@ -582,25 +581,18 @@ document.addEventListener("content:rendered", () => {
 
         syncAutoplay();
 
-        // Preload all images immediately for smoother transitions
-        preloadAllImages();
+        // The other slides' photos wait until the page itself has loaded, so they
+        // don't slow down the first one.
+        if (document.readyState === 'complete') slides.forEach(loadSlideImage);
+        else window.addEventListener('load', () => slides.forEach(loadSlideImage), { once: true });
 
-        // Preload all slide images
-        function preloadAllImages() {
-            slides.forEach(slide => {
-                const img = slide.querySelector('.slide-bg img');
-                if (img && img.dataset.src) {
-                    // Create a new image to preload
-                    const preloadImg = new Image();
-                    preloadImg.src = img.dataset.src;
-
-                    // Once preloaded, update the actual image
-                    preloadImg.onload = () => {
-                        img.src = img.dataset.src;
-                        img.classList.add('loaded');
-                    };
-                }
-            });
+        function loadSlideImage(slide) {
+            const img = slide.querySelector('.slide-bg img[data-src]');
+            if (!img) return;
+            img.addEventListener('load', () => img.classList.add('loaded'), { once: true });
+            if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+            img.src = img.dataset.src;
+            img.removeAttribute('data-src');
         }
 
         // Update slide with optimized animation
@@ -615,6 +607,7 @@ document.addEventListener("content:rendered", () => {
 
             // Get current and previous slides
             const currentSlide = slides[currentIndex];
+            loadSlideImage(currentSlide); // in case it is opened before the page has finished loading
             const oldSlides = Array.from(slides).filter(s => s !== currentSlide);
 
             // Use requestAnimationFrame for smoother transitions
@@ -690,47 +683,6 @@ document.addEventListener("content:rendered", () => {
 
         // Initial slide setup
         updateSlide();
-    }
-
-    // Lazy loading images
-    function lazyLoad() {
-        const lazyImages = document.querySelectorAll("img.lazy-load");
-
-        if (!lazyImages.length) return;
-
-        const observerOptions = {
-            root: null,
-            rootMargin: "0px",
-            threshold: 0.1
-        };
-
-        const handleIntersection = (entries, observer) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const img = entry.target;
-                    const src = img.dataset.src;
-
-                    if (src) {
-                        img.src = src;
-                        img.addEventListener('load', () => handleImageLoad(img));
-                        observer.unobserve(img);
-                    }
-                }
-            });
-        };
-
-        const observer = new IntersectionObserver(handleIntersection, observerOptions);
-        lazyImages.forEach(img => observer.observe(img));
-    }
-
-    // Image load handler
-    function handleImageLoad(img) {
-        img.classList.add('loaded');
-        gsap.to(img, {
-            opacity: 1,
-            duration: 0.5,
-            ease: 'power1.out'
-        });
     }
 
     // Enhanced infinite scroll for comments with GSAP animations

@@ -1,5 +1,5 @@
 // Shared header/footer behaviour for every public page. Nav button hover and
-// the greyed-out "current page" (.active-section) state are pure CSS in
+// the underlined "current page" (.active-section) state are pure CSS in
 // css/shared.css; this file only handles what CSS can't.
 document.addEventListener("DOMContentLoaded", () => {
     gsap.registerPlugin(ScrollTrigger);

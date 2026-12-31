@@ -97,7 +97,7 @@
             const p = products.get(l.productId);
             return `
                 <li class="cart-item">
-                    ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" class="cart-item-image" width="56" height="56">` : '<span class="cart-item-image"></span>'}
+                    ${p.image ? `<img src="${escapeHtml(imageAt(p.image, 160))}" alt="" class="cart-item-image" width="56" height="56">` : '<span class="cart-item-image"></span>'}
                     <div class="cart-item-info">
                         <span class="cart-item-title">${escapeHtml(p.title)}</span>
                         <span class="cart-item-price">${formatPrice(p.price)}</span>

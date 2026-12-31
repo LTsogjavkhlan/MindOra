@@ -146,8 +146,8 @@ function initializeGallery() {
 
     // Update main image
     function updateMainImage() {
-        const imageSrc = currentGallery[currentImageIndex];
-        if (!imageSrc || !mainImage) return;
+        if (!currentGallery[currentImageIndex] || !mainImage) return;
+        const imageSrc = imageAt(currentGallery[currentImageIndex], 1280);
 
         // Add loading state
         mainImage.style.opacity = '0.5';
@@ -156,7 +156,7 @@ function initializeGallery() {
         const newImage = new Image();
         newImage.onload = () => {
             mainImage.src = imageSrc;
-            mainImage.alt = `Product image ${currentImageIndex + 1} of ${currentGallery.length}`;
+            mainImage.alt = `Бүтээгдэхүүний зураг ${currentImageIndex + 1} / ${currentGallery.length}`;
             mainImage.style.opacity = '1';
         };
         newImage.onerror = () => {
@@ -180,13 +180,13 @@ function initializeGallery() {
             const thumbnail = document.createElement('button');
             thumbnail.className = 'thumbnail';
             thumbnail.type = 'button';
-            thumbnail.setAttribute('aria-label', `View image ${index + 1}`);
+            thumbnail.setAttribute('aria-label', `${index + 1}-р зургийг үзэх`);
 
             if (index === 0) thumbnail.classList.add('active');
 
             const img = document.createElement('img');
-            img.src = imageSrc;
-            img.alt = `Thumbnail ${index + 1}`;
+            img.src = imageAt(imageSrc, 160);
+            img.alt = '';
             img.loading = 'lazy';
 
             // Error handling for thumbnails

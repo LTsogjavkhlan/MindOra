@@ -233,6 +233,12 @@ function initToggleCoursesSection() {
             if (thenUnlimited) heightTimer = setTimeout(() => { cardsContainer.style.maxHeight = 'none'; }, 850);
         }
 
+        // Height of the list with only the always-visible cards (side by side or stacked).
+        function firstCardsHeight() {
+            const top = cardsContainer.getBoundingClientRect().top;
+            return Math.ceil(Math.max(0, ...visibleCards.map((card) => card.getBoundingClientRect().bottom - top)));
+        }
+
         // Add click event for toggling with simplified animations
         viewAllBtn.addEventListener('click', () => {
             const isCollapsed = section.classList.contains('collapsed');
@@ -242,6 +248,8 @@ function initToggleCoursesSection() {
             // Toggle class
             section.classList.toggle('collapsed');
             section.classList.toggle('expanded');
+            viewAllBtn.setAttribute('aria-expanded', String(isCollapsed));
+            viewAllBtn.querySelector('.btn-text').textContent = isCollapsed ? 'Хураах' : 'Бүгдийг харах';
 
             // Create animation timeline with better performance
             const tl = gsap.timeline({
@@ -303,7 +311,7 @@ function initToggleCoursesSection() {
                 }, 0);
 
                 // Collapse the cards container
-                slideHeight(startHeight, 700, false); // enough for the first 3 cards on desktop
+                slideHeight(startHeight, firstCardsHeight(), true);
 
                 // Collapse the description
                 tl.to(section.querySelector('.section-description'), {

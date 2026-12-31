@@ -36,6 +36,9 @@
     <!-- Preload Critical Resources -->
 
     <!-- Stylesheets -->
+    <link rel="preload" href="/assets/fonts/manrope-variable-cyrillic-ext.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/manrope-variable-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/api/content/surgalt" as="fetch" crossorigin>
     <link rel="stylesheet" href="css/local-fonts.css">
     <link rel="stylesheet" href="css/shared.css">
     <link rel="stylesheet" href="css/surgalt.css">
@@ -48,15 +51,14 @@
 
     <!-- Navigation Header -->
     <header class="main-menu" role="banner">
-        <nav role="navigation" aria-label="Main navigation">
+        <nav role="navigation" aria-label="Үндсэн цэс">
             <!-- Services Navigation -->
             <div class="nav-links nav-links-left">
                 <a href="surgalt.html" class="button active-section" aria-current="page"
-                    aria-label="Сургалт"
-                    style="background-color: #aaaaaa; transform: scale(1); color: #555555; opacity: 0.8; cursor: default;">
+                    aria-label="Сургалт">
                     <span class="button__inner">
-                        <span class="button__text" style="color: #555555;">Surgalt</span>
-                        <span class="button__hover" style="display: none;">Surgalt</span>
+                        <span class="button__text">Сургалт</span>
+                        <span class="button__hover">Сургалт</span>
                     </span>
                 </a>
                 <a href="zuwluguu.html" class="button" aria-label="Зөвлөгөө">
@@ -75,7 +77,7 @@
 
             <!-- Logo -->
             <div class="logo-container">
-                <a href="index.html" class="logo-link" aria-label="Go to homepage">
+                <a href="index.html" class="logo-link" aria-label="Нүүр хуудас">
                     <svg class="logo-image" viewBox="0 0 160 160" role="img" aria-label="MindOra logo"
                         xmlns="http://www.w3.org/2000/svg">
                         <g fill="none" stroke-width="9">
@@ -94,7 +96,7 @@
 
             <!-- Main Navigation -->
             <div class="nav-links nav-links-right">
-                <a href="index.html#contact" class="button" aria-label="Go to Contact section">
+                <a href="index.html#contact" class="button" aria-label="Холбоо барих">
                     <span class="button__inner">
                         <span class="button__text">Холбоо барих</span>
                         <span class="button__hover">Холбоо барих</span>
@@ -105,7 +107,7 @@
             <!-- Mobile Menu Container -->
             <div class="mobile-nav-links" style="display: none;">
                 <!-- Home Link -->
-                <a href="index.html" class="button" aria-label="Go to homepage">
+                <a href="index.html" class="button" aria-label="Нүүр хуудас">
                     <span class="button__inner">
                         <span class="button__text">Нүүр</span>
                         <span class="button__hover">Нүүр</span>
@@ -137,7 +139,7 @@
                 <div class="mobile-nav-divider"></div>
 
                 <!-- Contact Link -->
-                <a href="index.html#contact" class="button" aria-label="Go to Contact section">
+                <a href="index.html#contact" class="button" aria-label="Холбоо барих">
                     <span class="button__inner">
                         <span class="button__text">Холбоо барих</span>
                         <span class="button__hover">Холбоо барих</span>
@@ -146,7 +148,7 @@
             </div>
 
             <!-- Mobile Hamburger Menu -->
-            <button class="hamburger-menu" aria-label="Toggle mobile menu" aria-expanded="false">
+            <button class="hamburger-menu" aria-label="Цэс" aria-expanded="false">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="3" y1="6" x2="21" y2="6"></line>
                     <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -160,14 +162,13 @@
         <!-- Hero Section -->
         <section class="hero-section" role="banner" aria-labelledby="hero-title">
             <div class="hero-content" style="opacity: 1; visibility: visible;">
-                <h1 id="hero-title" class="hero-title" style="opacity: 1; visibility: visible; color: white;">Surgalt
-                    Хөтөлбөр</h1>
+                <h1 id="hero-title" class="hero-title" style="opacity: 1; visibility: visible; color: white;">Сургалтын хөтөлбөр</h1>
                 <p class="hero-description">Таны сурах зорилгодоо хүрэхэд туслах цогц сургалтын хөтөлбөрүүдийг
                     үзнэ үү.</p>
             </div>
 
             <!-- Training Categories (rendered dynamically by js/content-loader.js from MongoDB) -->
-            <div class="categories-container" role="region" aria-label="Training categories"></div>
+            <div class="categories-container" role="region" aria-label="Сургалтын ангилал"></div>
         </section>
 
         <!-- Course Sections (rendered dynamically by js/content-loader.js from MongoDB) -->
@@ -239,9 +240,9 @@
     <section id="contact" class="full-screen section" aria-labelledby="contact-title">
         <h2 id="contact-title">Холбоо барих</h2>
         <p class="contact-tagline">Ярилцахыг хүсэж байна уу? Хүссэн сувгаараа холбогдоорой.</p>
-        <div class="contact-grid" role="region" aria-label="Contact options">
+        <div class="contact-grid" role="region" aria-label="Холбоо барих">
             <!-- Contact Options -->
-            <div class="contact-cards-container" data-contact-group hidden role="group" aria-label="Contact methods">
+            <div class="contact-cards-container" data-contact-group hidden role="group" aria-label="Холбоо барих сувгууд">
                 <a href="#" class="contact-card small-card" data-card="1" data-contact="email" hidden>
                     <div class="contact-card-inner">
                         <div class="contact-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
